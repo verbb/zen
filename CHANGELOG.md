@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.17 - 2026-11-29
 
 ### Changed
 - Updated Vue to 3.5.42 in the control panel.
