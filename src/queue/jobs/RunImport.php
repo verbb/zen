@@ -7,6 +7,7 @@ use verbb\zen\models\Settings;
 use Craft;
 use craft\db\Table;
 use craft\helpers\Db;
+use craft\helpers\Html;
 use craft\helpers\Json;
 use craft\i18n\Translation;
 use craft\queue\BaseJob;
@@ -75,7 +76,7 @@ class RunImport extends BaseJob
                         'success' => true,
                         'element' => [
                             'type' => $elementImportAction->elementType::displayName(),
-                            'label' => Zen::getLogLabel($elementImportAction->element),
+                            'label' => Html::encode(Zen::getLogLabel($elementImportAction->element)),
                             'uid' => $elementImportAction->element->uid,
                         ],
                     ]);
@@ -84,11 +85,11 @@ class RunImport extends BaseJob
                 // Store process log as a cache, a local property won't work
                 Zen::addProcessingLog($this->taskId, [
                     'success' => false,
-                    'error' => $e->getMessage(),
-                    'trace' => $e->getCode() !== 1 ? $e->getTraceAsString() : null,
+                    'error' => Html::encode($e->getMessage()),
+                    'trace' => $e->getCode() !== 1 ? Html::encode($e->getTraceAsString()) : null,
                     'element' => [
                         'type' => $elementImportAction->elementType::displayName(),
-                        'label' => Zen::getLogLabel($elementImportAction->element),
+                        'label' => Html::encode(Zen::getLogLabel($elementImportAction->element)),
                         'uid' => $elementImportAction->element->uid,
                     ],
                 ]);

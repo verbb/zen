@@ -86,7 +86,8 @@ abstract class Element implements ZenElementInterface
 
     public static function getElementHtml(ElementInterface $element): string
     {
-        return $element->id ? Cp::elementHtml(element: $element, single: true, context: 'index') : (string)$element;
+        // Elements not yet on this install have no chip to render, so show their label as plain text
+        return $element->id ? Cp::elementHtml(element: $element, single: true, context: 'index') : Html::encode((string)$element);
     }
 
     public static function exportKey(): string
@@ -165,7 +166,7 @@ abstract class Element implements ZenElementInterface
             return [
                 'error' => true,
                 'errorMessage' => $e->getMessage(),
-                'errorDetail' => nl2br($e->getTraceAsString()),
+                'errorDetail' => nl2br(Html::encode($e->getTraceAsString())),
             ];
         }
 
@@ -744,7 +745,8 @@ abstract class Element implements ZenElementInterface
                 $items[] = static::getParentSummary($parent);
             }
 
-            $items[] = $element->getUiLabel();
+            // The summary is rendered as HTML, and labels come from the source install's content
+            $items[] = Html::encode($element->getUiLabel());
         }
 
         return implode(' / ', $items);

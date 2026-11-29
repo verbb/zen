@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Fixed a high-severity cross-site scripting vulnerability.
+
 ## 1.0.8 - 2026-11-05
 
 ### Changed

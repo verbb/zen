@@ -15,6 +15,7 @@ use craft\elements\User as UserElement;
 use craft\elements\db\ElementQueryInterface;
 use craft\helpers\ArrayHelper;
 use craft\helpers\Cp;
+use craft\helpers\Html;
 
 use Exception;
 
@@ -153,10 +154,11 @@ class User extends ZenElement
             return [];
         }
 
+        // Table values are rendered as HTML, and these come from the source install's users
         return [
-            'email' => $element->email,
-            'username' => $element->username,
-            'name' => $element->name,
+            'email' => Html::encode($element->email),
+            'username' => Html::encode($element->username),
+            'name' => Html::encode($element->name),
         ];
     }
 
