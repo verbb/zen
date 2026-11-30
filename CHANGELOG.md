@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.18 - 2026-11-30
 
 ### Fixed
 - Fixed a high-severity cross-site scripting vulnerability.
