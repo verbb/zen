@@ -53,5 +53,8 @@
         "handle": "zen",
         "changelogUrl": "https://raw.githubusercontent.com/verbb/zen/craft-5/CHANGELOG.md",
         "class": "verbb\\zen\\Zen"
+    },
+    "config": {
+        "sort-packages": true
     }
 }
