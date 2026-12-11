@@ -46,4 +46,4 @@ const c=`<svg version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmln
     <rect x="340.4" y="349.6" width="224.5" height="29"/>
 </svg>
 `;export{c as default};
-//# sourceMappingURL=import-c23d45c4.js.map
+//# sourceMappingURL=import-CeI9KZrq.js.map

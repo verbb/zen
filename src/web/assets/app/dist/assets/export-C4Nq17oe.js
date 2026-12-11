@@ -49,4 +49,4 @@ const t=`<svg version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmln
 	<rect x="87" y="350.6" width="284.5" height="29"/>
 </svg>
 `;export{t as default};
-//# sourceMappingURL=export-bcd80af8.js.map
+//# sourceMappingURL=export-C4Nq17oe.js.map

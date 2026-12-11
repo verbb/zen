@@ -117,4 +117,4 @@ const t=`<svg viewBox="0 0 880 610">
     
   </g>
 </svg>`;export{t as default};
-//# sourceMappingURL=koi-a426d3b2.js.map
+//# sourceMappingURL=koi-BPdHnlNI.js.map
