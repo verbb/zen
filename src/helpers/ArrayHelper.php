@@ -20,6 +20,22 @@ class ArrayHelper extends BaseArrayHelper
         }
     }
 
+    public static function filterSerializedData(array $data): array
+    {
+        foreach ($data as $key => $value) {
+            if (is_array($value)) {
+                $data[$key] = $value = self::filterSerializedData($value);
+            }
+
+            // Keep disabled statuses, as anything without one is imported as enabled
+            if (!$value && !($value === false && in_array($key, ['enabled', 'enabledForSite'], true))) {
+                unset($data[$key]);
+            }
+        }
+
+        return $data;
+    }
+
     public static function getAllKeys(array $array1, array $array2): array
     {
         return array_unique(array_merge(

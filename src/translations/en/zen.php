@@ -12,6 +12,7 @@ return [
   'Element does not exist.' => 'Element does not exist.',
   'Elements' => 'Elements',
   'Email' => 'Email',
+  'Enabled for Site' => 'Enabled for Site',
   'Error:' => 'Error:',
   'Event Type' => 'Event Type',
   'Export Content' => 'Export Content',

@@ -32,6 +32,7 @@ class Export extends Component
 
             $query = $elementType::find()
                 ->dateUpdated(['and', '>= ' . Db::prepareDateForDb($fromDate), '< ' . Db::prepareDateForDb($toDate)])
+                ->status(null)
                 ->siteId('*');
 
             $elements = $elementType::getExportOptions($query);
@@ -102,6 +103,7 @@ class Export extends Component
 
                 $query = $elementType::find()
                     ->dateUpdated(['and', '>= ' . $dateRange[0], '< ' . $dateRange[1]])
+                    ->status(null)
                     ->with($eagerLoadingMap)
                     ->siteId('*');
 

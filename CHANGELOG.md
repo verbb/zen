@@ -3,6 +3,10 @@
 ## Unreleased
 
 ### Fixed
+- Fixed disabled, scheduled and expired elements being left out of exports, so disabling an entry was never carried over to the install it’s imported into. ([#12](https://github.com/verbb/zen/issues/12))
+- Fixed elements that are disabled for one site being imported as enabled for it. The import review now shows **Enabled for Site** on multi-site installs.
+- Fixed disabled Matrix blocks being imported as enabled.
+- Fixed new elements being imported at the top level of their structure when their parent is disabled.
 - Fixed an error when viewing an element’s details in the import review on Craft 5.9 and later with Dev Mode on.
 
 ## 2.0.18 - 2026-11-30

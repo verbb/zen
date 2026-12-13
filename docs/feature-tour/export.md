@@ -11,6 +11,8 @@ Most elements are grouped in some form. Entries have sections, Categories have g
 ## Date Range
 For particularly large installs, it might be helpful to select a date range of content to export, rather than export _everything_. Using the date range controls, this will select only elements whose `dateUpdated` value falls between the two dates.
 
+Elements are included whatever their status, so disabled, scheduled and expired entries are exported along with live ones. They keep that status when they're imported, including when they're only disabled for one site.
+
 ## Start with a Small Round Trip
 
 Use related installations of the same Craft project with matching project configuration. Zen identifies content and its related configuration using identifiers such as UIDs; it is not a field-layout migration tool for unrelated sites. Ensure the destination has the required sections, fields, sites and plugins before exporting content.

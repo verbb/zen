@@ -266,6 +266,11 @@ abstract class Element implements ZenElementInterface
         // Swap some IDs to their UIDs
         $data['siteUid'] = $element->getSite()->uid;
 
+        // Only needed when disabled, as elements are enabled for their site by default
+        if (!$element->getEnabledForSite()) {
+            $data['enabledForSite'] = false;
+        }
+
         $data['fields'] = static::getSerializedElementFields($element);
 
         // Allow element type classes to modify the data
@@ -281,7 +286,7 @@ abstract class Element implements ZenElementInterface
 
         // Convert to any extra objects to an array easily (without calling `toArray()`)
         // We also want to filter out any empty values, so we can get the right "remove" diff rather than change
-        $data = ArrayHelper::recursiveFilter(Json::decode(Json::encode($event->values)));
+        $data = ArrayHelper::filterSerializedData(Json::decode(Json::encode($event->values)));
 
         // Cache it in case we call the same element
         Zen::$plugin->getElements()->setCachedSerializedElement($cacheKey, $data);
@@ -447,8 +452,18 @@ abstract class Element implements ZenElementInterface
             $fieldElements = [];
 
             // Convert to field layout tab elements
-            foreach ($tab->fields as $field) {
+            foreach ($tab->fields as $key => $field) {
                 $fieldElements[] = [null, false, $field, true];
+
+                // Show the status for this site alongside the element’s own
+                if ($key === 'enabled' && $element::isLocalized() && Craft::$app->getIsMultiSite()) {
+                    $fieldElements[] = [null, false, Cp::lightswitchFieldHtml([
+                        'label' => Craft::t('zen', 'Enabled for Site'),
+                        'id' => 'enabledForSite',
+                        'on' => $element->getEnabledForSite(),
+                        'disabled' => true,
+                    ]), true];
+                }
             }
 
             $tabs[] = new FieldLayoutFormTab([
@@ -531,7 +546,11 @@ abstract class Element implements ZenElementInterface
 
     public static function getEagerLoadingMap(): array
     {
-        $attributes = ['parent', 'ancestors'];
+        // Only live elements are eager-loaded by default, but a disabled parent still determines the structure
+        $attributes = [
+            ['parent', ['status' => null]],
+            ['ancestors', ['status' => null]],
+        ];
 
         return array_merge($attributes, static::defineEagerLoadingMap());
     }
