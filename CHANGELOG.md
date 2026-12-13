@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Fixed an error when viewing an element’s details in the import review on Craft 5.9 and later with Dev Mode on.
+
 ## 2.0.18 - 2026-11-30
 
 ### Fixed

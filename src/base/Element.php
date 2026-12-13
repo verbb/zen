@@ -448,7 +448,7 @@ abstract class Element implements ZenElementInterface
 
             // Convert to field layout tab elements
             foreach ($tab->fields as $field) {
-                $fieldElements[] = [null, false, $field];
+                $fieldElements[] = [null, false, $field, true];
             }
 
             $tabs[] = new FieldLayoutFormTab([
