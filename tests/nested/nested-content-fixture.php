@@ -7,10 +7,12 @@ use benf\neo\elements\Block as NeoBlock;
 use benf\neo\Field as NeoField;
 use benf\neo\helpers\Memoize;
 use benf\neo\models\BlockType as NeoBlockType;
+use craft\elements\ContentBlock as ContentBlockElement;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\enums\CmsEdition;
 use craft\fieldlayoutelements\CustomField;
+use craft\fields\ContentBlock;
 use craft\fields\Entries;
 use craft\fields\Matrix;
 use craft\fields\PlainText;
@@ -19,6 +21,7 @@ use craft\models\Section_SiteSettings;
 use verbb\supertable\fields\SuperTableField;
 use verbb\zen\elements\Entry as ZenEntry;
 use verbb\zen\Zen;
+use Wa72\HtmlPageDom\HtmlPageCrawler;
 
 require __DIR__ . '/bootstrap.php';
 
@@ -172,16 +175,31 @@ function checkNestedContent(string $name, array $kind): void
         });
     }
 
-    scenario("$name: the review shows disabled items", function(string $label) use ($create, $owner, $export, $mixed) {
+    scenario("$name: the review shows the items", function(string $label) use ($create, $owner, $items, $export, $mixed) {
         $uid = $create('Owner', $mixed)->uid;
         $file = $export();
+        $shown = fn($html) => array_keys(array_filter($mixed, fn($title) => str_contains(blocksHtml($html), $title), ARRAY_FILTER_USE_KEY));
+
         $element = $owner($uid);
         $element->title = 'Changed';
         save($element);
-        resetCaches();
-        $preview = Zen::$plugin->getImport()->getImportPreview($uid . ':' . $element->getSite()->uid, $file);
-        check(str_contains((string)$preview['new'], 'Hidden'), $label);
+        $review = review($uid, $file);
+        check($shown($review['old']) === array_keys($mixed) && $shown($review['new']) === array_keys($mixed), "$label of an existing owner");
+        check($review['new']->filter('.status-badge')->count() === 1, "$label without marking them as changed");
+
+        Craft::$app->getElements()->deleteElement($items($owner($uid))['Hidden'], true);
+        $review = review($uid, $file);
+        check($shown($review['old']) === ['First', 'Last'] && $shown($review['new']) === array_keys($mixed), "$label that are new to an existing owner");
+
+        Craft::$app->getElements()->deleteElement($owner($uid), true);
+        check($shown(review($uid, $file)['new']) === array_keys($mixed), "$label of a new owner");
     });
+}
+
+// The HTML of the Matrix blocks, Super Table rows and Neo blocks in the review
+function blocksHtml(HtmlPageCrawler $html): string
+{
+    return implode('', $html->filter('.matrixblock, .ni_block')->each(fn($node) => $node->outerHtml()));
 }
 
 // Older files have no titles for Super Table rows
@@ -228,6 +246,21 @@ try {
         Memoize::$blockTypesById = Memoize::$blockTypesByFieldId = [];
     }
 
+    // These show as cards when editing an entry, where the review always shows blocks
+    $nested = saveField(new Matrix(['name' => 'Nested Inner', 'handle' => 'nestedInner', 'viewMode' => Matrix::VIEW_MODE_CARDS, 'entryTypes' => [entryType('nestedInnerBlock', [$text, $related])]]));
+    $fields[] = saveField(new Matrix(['name' => 'Nested Outer', 'handle' => 'nestedOuter', 'viewMode' => Matrix::VIEW_MODE_CARDS, 'entryTypes' => [
+        entryType('nestedOuterBlock', [$nested]),
+        entryType('nestedTextBlock', [$text]),
+    ]]));
+    $fields[] = $text;
+
+    // Added in Craft 5.8
+    if (class_exists(ContentBlock::class)) {
+        $contentBlock = new ContentBlock(['name' => 'Nested Content', 'handle' => 'nestedContent']);
+        $contentBlock->setFieldLayout(fieldLayout(ContentBlockElement::class, [new CustomField($text)]));
+        $fields[] = saveField($contentBlock);
+    }
+
     section($fields);
 
     $entry = fn(string $uid) => Entry::find()->uid($uid)->status(null)->one();
@@ -265,6 +298,83 @@ try {
     if ($plugins->isPluginEnabled('neo')) {
         checkNestedContent('Neo', $blockKind('nestedNeo', fn($name) => ['type' => 'nestedNeoBlock', 'level' => 0, 'fields' => ['nestedText' => $name]], fn($item) => $item->getFieldValue('nestedText')));
     }
+
+    echo "-- Review\n";
+
+    $createOuter = fn(array $related = []) => owner('Owner', ['nestedText' => 'Owner text', 'nestedOuter' => [
+        'new1' => ['type' => 'nestedOuterBlock', 'title' => 'Outer', 'fields' => ['nestedInner' => [
+            'new1' => ['type' => 'nestedInnerBlock', 'title' => 'Inner', 'fields' => ['nestedText' => 'Inner text', 'nestedRelated' => $related]],
+        ]]],
+        'new2' => ['type' => 'nestedTextBlock', 'title' => 'Second', 'fields' => ['nestedText' => 'Second text']],
+        'new3' => ['type' => 'nestedTextBlock', 'title' => 'Third', 'fields' => ['nestedText' => 'Third text']],
+    ]]);
+
+    scenario('the review shows Matrix fields inside blocks', function(string $label) use ($createOuter, $entry, $exportEntries) {
+        $uid = $createOuter([($related = owner('Related'))->id])->uid;
+        $file = $exportEntries();
+        Craft::$app->getElements()->deleteElement($related, true);
+        $shows = fn($html) => str_contains(blocksHtml($html), 'Inner text') && str_contains(blocksHtml($html), 'Third text');
+
+        $review = review($uid, $file);
+        check($shows($review['old']) && $shows($review['new']), "$label of an existing entry");
+        check($review['new']->filter('.matrixblock .element')->count() > 0 && $review['old']->filter('.matrixblock .element')->count() === 0, "$label with new related entries");
+
+        Craft::$app->getElements()->deleteElement($entry($uid), true);
+        check($shows(review($uid, $file)['new']), "$label of a new entry");
+    });
+
+    scenario('the review marks the blocks that changed', function(string $label) use ($createOuter, $entry, $exportEntries) {
+        $uid = $createOuter()->uid;
+        $file = $exportEntries();
+        $marked = fn() => review($uid, $file)['new']->filter('.status-badge')->each(fn($node) => implode('/', array_filter([
+            $node->closest('.matrixblock')?->filter('[data-attribute="title"] input')->first()->attr('value'),
+            $node->closest('[data-attribute]')->attr('data-attribute'),
+        ])));
+
+        $element = $entry($uid);
+        $element->title = 'Changed';
+        $element->setFieldValue('nestedText', 'Changed');
+        save($element);
+        check($marked() === ['title', 'nestedText'], "$label, but not for a change to the entry");
+
+        $element = $entry($uid);
+        $element->title = 'Owner';
+        $element->setFieldValue('nestedText', 'Owner text');
+        save($element);
+        $block = $element->getFieldValue('nestedOuter')->title('Second')->one();
+        $block->setFieldValue('nestedText', 'Changed');
+        save($block);
+        check($marked() === ['Second/nestedText'], "$label, when others don’t have the same fields");
+
+        $inner = $entry($uid)->getFieldValue('nestedOuter')->title('Outer')->one()->getFieldValue('nestedInner')->one();
+        $inner->setFieldValue('nestedText', 'Changed');
+        save($inner);
+        check($marked() === ['Inner/nestedText', 'Second/nestedText'], "$label inside another block");
+    });
+
+    scenario('the review shows what’s in the import when it has no blocks', function(string $label) use ($createOuter, $exportEntries) {
+        $uid = $createOuter()->uid;
+        $file = $exportEntries();
+        unset($file[ZenEntry::class]['modified'][0]['fields']);
+        $review = review($uid, $file);
+        check(blocksHtml($review['old']) !== '' && blocksHtml($review['new']) === '', $label);
+    });
+
+    scenario('an import can run after it was reviewed', function(string $label) use ($createOuter, $entry, $exportEntries) {
+        $uid = $createOuter()->uid;
+        $file = $exportEntries();
+        Craft::$app->getElements()->deleteElement($entry($uid), true);
+        review($uid, $file);
+
+        // Without clearing any caches in between
+        foreach (Zen::$plugin->getImport()->getImportConfiguration($file, true)[0]['rows'] as $action) {
+            Zen::$plugin->getImport()->runElementAction($action);
+        }
+
+        resetCaches();
+        $blocks = $entry($uid)?->getFieldValue('nestedOuter')->all() ?? [];
+        check(array_map(fn($block) => $block->title, $blocks) === ['Outer', 'Second', 'Third'] && $blocks[0]->getFieldValue('nestedInner')->one()?->title === 'Inner', $label);
+    });
 
     echo "-- Relations\n";
 

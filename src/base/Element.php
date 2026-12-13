@@ -580,14 +580,17 @@ abstract class Element implements ZenElementInterface
                     $fieldsService->getFieldForPreview($field, $element, $type);
                 }
 
-                // Render the form, despite us not needing the HTML, we need to fetch any JS used to append it
-                Craft::$app->getView()->startJsBuffer();
-                $form = $fieldLayout->createForm($element, true);
-                $js = Craft::$app->getView()->clearJsBuffer();
+                $tabs = $fieldsService->renderPreview(function() use ($fieldLayout, $element, $type, &$js) {
+                    // Render the form, despite us not needing the HTML, we need to fetch any JS used to append it
+                    Craft::$app->getView()->startJsBuffer();
+                    $form = $fieldLayout->createForm($element, true);
+                    $js = Craft::$app->getView()->clearJsBuffer();
 
-                // Get any custom field tabs for the element, and any extra defined class
+                    // Get any custom field tabs for the element, and any extra defined class
+                    return array_merge($form->tabs, static::getImportFieldTabs($element, $type));
+                });
+
                 $tabHtml = '';
-                $tabs = array_merge($form->tabs, static::getImportFieldTabs($element, $type));
 
                 foreach ($tabs as $key => $tab) {
                     $tabHtml .= Html::tag('button', $tab->getName(), [
@@ -628,16 +631,16 @@ abstract class Element implements ZenElementInterface
                 }
 
                 foreach ($bundle->js as $jsFile) {
-                    $type = 'script';
+                    $scriptType = 'script';
 
                     if (is_array($jsFile)) {
-                        $type = $jsFile['type'] ?? $type;
+                        $scriptType = $jsFile['type'] ?? $scriptType;
 
                         $jsFile = $jsFile[array_keys($jsFile)[0]];
                     }
 
                     $url = $view->getAssetManager()->getActualAssetUrl($bundle, $jsFile);
-                    $js = '<script type="' . $type . '" src="' . $url . '"></script>' . $js;
+                    $js = '<script type="' . $scriptType . '" src="' . $url . '"></script>' . $js;
                 }
             }
         }
@@ -846,39 +849,37 @@ abstract class Element implements ZenElementInterface
         // `fields.pluginPricing.0.fields.features` = `[data-attribute="pluginPricing"] [data-attribute="features"]:eq(0)`
         $selector = str_replace(['fields.', '.fields.'], ['', '.'], $selector);
         $result = $crawler;
-        $equalCommand = null;
+        $parent = null;
+        $index = null;
 
-        $commands = [];
+        // Blocks and variants have some of the same attributes and fields as the element they're in, so only match the ones
+        // that belong directly to what's been selected so far
+        $belongsToParent = function($node) use (&$parent) {
+            return $node->ancestors()->first()->closest('[data-attribute]')?->attr('data-attribute') === $parent;
+        };
 
         foreach (explode('.', $selector) as $item) {
             if (is_numeric($item)) {
-                $equalCommand = 'eq:' . $item;
+                // Not every block has the same fields, so find the block itself
+                $blocks = $result->filter('.matrixblock, .ni_block')->reduce($belongsToParent);
+
+                if ($blocks->count()) {
+                    $result = $blocks->eq((int)$item);
+                } else {
+                    $index = (int)$item;
+                }
 
                 continue;
             }
 
-            $commands[] = 'filter:[data-attribute="' . $item . '"]';
+            $result = $result->filter('[data-attribute="' . $item . '"]')->reduce($belongsToParent);
+            $parent = $item;
 
             // Tricky check here, as we need to have `filter(...)->eq(..)` and not `eq->(...)filter(...)`
-            if ($equalCommand) {
-                $commands[] = $equalCommand;
-                $equalCommand = null;
+            if ($index !== null) {
+                $result = $result->eq($index);
+                $index = null;
             }
-        }
-
-        foreach ($commands as $command) {
-            if (str_starts_with($command, 'filter:')) {
-                $result = $result->filter(str_replace('filter:', '', $command));
-            }
-
-            if (str_starts_with($command, 'eq:')) {
-                $result = $result->eq(str_replace('eq:', '', $command));
-            }
-        }
-
-        // Variants have some of the same attributes and fields as their product, but their own selectors
-        if (!str_starts_with($selector, 'variants')) {
-            $result = $result->reduce(fn($node) => !$node->closest('[data-attribute="variants"]'));
         }
 
         return $result;

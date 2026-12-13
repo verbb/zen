@@ -3,6 +3,8 @@
 // Boots the disposable Craft 5 site in VERBB_ZEN_TEST_APP, and provides what the fixtures here share.
 use craft\base\ElementInterface;
 use craft\base\FieldInterface;
+use craft\db\Query;
+use craft\db\Table;
 use craft\elements\Entry;
 use craft\fieldlayoutelements\CustomField;
 use craft\fieldlayoutelements\entries\EntryTitleField;
@@ -15,6 +17,7 @@ use verbb\zen\base\Element as ZenElement;
 use verbb\zen\services\Elements;
 use verbb\zen\services\Export;
 use verbb\zen\Zen;
+use Wa72\HtmlPageDom\HtmlPageCrawler;
 
 $appPath = getenv('VERBB_ZEN_TEST_APP');
 
@@ -172,6 +175,27 @@ function import(array $export): void
     }
 
     resetCaches();
+}
+
+// Returns what the review shows on each side, without the raw data, which has everything whether it’s shown or not
+function review(string $uid, array $export): array
+{
+    resetCaches();
+
+    $count = fn() => array_map(fn($table) => (int)(new Query())->from($table)->count(), [Table::ELEMENTS, Table::ELEMENTS_SITES, Table::ENTRIES, Table::RELATIONS]);
+    $before = $count();
+    $preview = Zen::$plugin->getImport()->getImportPreview($uid . ':' . Craft::$app->getSites()->getPrimarySite()->uid, $export);
+
+    if ($count() !== $before) {
+        check(false, 'the review doesn’t save anything');
+    }
+
+    return array_map(function(string $side) use ($preview) {
+        $html = HtmlPageCrawler::create('<div>' . $preview[$side] . '</div>');
+        $html->filter('.zui-raw-data')->remove();
+
+        return $html;
+    }, ['old' => 'old', 'new' => 'new']);
 }
 
 function removeItem(array $data, string $uid): array

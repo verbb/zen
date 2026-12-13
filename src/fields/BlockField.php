@@ -23,7 +23,7 @@ class BlockField extends ZenField
 
         $value = $element->getFieldValue($field->handle);
 
-        foreach ($value->all() as $block) {
+        foreach (static::getValueElements($value) as $block) {
             // Ensure all sub-fields are prepped for preview
             foreach ($fieldsService->getCustomFields($block->getType()) as $subField) {
                 $fieldsService->getFieldForPreview($subField, $block, $type);

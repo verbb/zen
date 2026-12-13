@@ -10,9 +10,11 @@ use verbb\zen\models\ZenField;
 
 use Craft;
 use craft\base\Component;
+use craft\base\Element;
 use craft\base\ElementInterface;
 use craft\base\FieldInterface;
 use craft\db\Query;
+use craft\events\ModelEvent;
 use craft\events\RegisterComponentTypesEvent;
 use craft\fieldlayoutelements\CustomField;
 use craft\fields\BaseRelationField;
@@ -22,6 +24,8 @@ use craft\models\FieldLayout;
 
 use verbb\supertable\fields\SuperTableField;
 use benf\neo\Field as NeoField;
+
+use yii\base\Event;
 
 use Throwable;
 
@@ -40,6 +44,7 @@ class Fields extends Component
     private array $_fieldHashes = [];
     private array $_fieldsByHandle = [];
     private bool $_isOlderExport = false;
+    private array $_unsavedPreviewElements = [];
 
 
     // Public Methods
@@ -212,6 +217,48 @@ class Fields extends Component
         $fieldType = $this->getFieldType($field);
 
         $fieldType::getFieldForPreview($field, $element, $type);
+    }
+
+    public function addUnsavedPreviewElement(ElementInterface $element): void
+    {
+        $this->_unsavedPreviewElements[spl_object_id($element)] = $element;
+    }
+
+    public function renderPreview(callable $callback): mixed
+    {
+        $elements = [];
+
+        // Craft only shows nested entries for an element with an ID, which nothing in the import has yet. Use IDs that can't
+        // exist, and only while rendering, so that fields don't find what's on this install instead of what's in the import.
+        $setTemporaryId = function(ElementInterface $element) use (&$elements) {
+            if (!$element->id) {
+                $elements[] = $element;
+                $element->id = -count($elements);
+            }
+        };
+
+        array_map($setTemporaryId, $this->_unsavedPreviewElements);
+        $this->_unsavedPreviewElements = [];
+
+        // Content Block fields save their element when they're rendered, but reviewing an import should never save anything
+        $preventSave = function(ModelEvent $event) use ($setTemporaryId) {
+            $event->isValid = false;
+            $event->handled = true;
+
+            $setTemporaryId($event->sender);
+        };
+
+        Event::on(Element::class, Element::EVENT_BEFORE_SAVE, $preventSave, null, false);
+
+        try {
+            return $callback();
+        } finally {
+            Event::off(Element::class, Element::EVENT_BEFORE_SAVE, $preventSave);
+
+            foreach ($elements as $element) {
+                $element->id = null;
+            }
+        }
     }
 
     public function beforeElementImport(ElementInterface $element): bool

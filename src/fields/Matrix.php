@@ -39,7 +39,8 @@ class Matrix extends BlockField
                 ->siteId($element->siteId);
         }
 
-        foreach ($value->status(null)->all() as $block) {
+        // Changing the query would clear any unsaved blocks it was given, which an import still needs
+        foreach ($value->getCachedResult() ?? (clone $value)->status(null)->all() as $block) {
             if ($registeredElement = Zen::$plugin->getElements()->getElementByType(Entry::class)) {
                 $blocks[] = $registeredElement::getSerializedElement($block);
             }
@@ -107,6 +108,13 @@ class Matrix extends BlockField
     {
         // Force Matrix to show in Blocks Mode for preview, other modes don't work so well.
         $field->viewMode = 'blocks';
+
+        if (!$element->id) {
+            Zen::$plugin->getFields()->addUnsavedPreviewElement($element);
+        }
+
+        // Blocks can have their own Matrix and relation fields
+        parent::getFieldForPreview($field, $element, $type);
     }
 
     public static function handleValueForDiff(FieldInterface $field, mixed &$oldValue, mixed &$newValue): ?array

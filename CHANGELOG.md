@@ -12,6 +12,9 @@
 - Fixed an error when importing elements with Super Table rows, and row titles being left out of exports.
 - Fixed new elements being imported at the top level of their structure when their parent is disabled.
 - Fixed an error when viewing an element’s details in the import review on Craft 5.9 and later with Dev Mode on.
+- Fixed the import review not showing the incoming Matrix blocks and Super Table rows of an element, including those nested in other blocks and on Commerce variants.
+- Fixed the import review not marking what changed for elements with a Neo field.
+- Fixed elements being saved when reviewing an import for elements with a Content Block field.
 - Fixed Zen being unable to install or update on PHP 8.2 and 8.3 with Composer’s default settings, as Composer blocks a package that Zen’s text comparison library needed. Zen no longer uses that library, and the import review shows text changes as before.
 
 ## 2.0.18 - 2026-11-30

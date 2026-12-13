@@ -730,6 +730,30 @@ try {
         check(array_keys(variants($product->uid)) === ['Large'] && !Entry::find()->uid($owner->uid)->status(null)->exists(), "$label isn’t imported");
     });
 
+    scenario('the review shows the Matrix blocks of a variant', function(string $label) {
+        $product = createProduct([]);
+        createVariant($product, 'Small', [], ['zenText' => 'Text', 'zenBlocks' => [
+            'new1' => ['type' => 'zenBlock', 'title' => 'Shown', 'enabled' => true, 'fields' => ['zenText' => 'Shown text']],
+            'new2' => ['type' => 'zenBlock', 'title' => 'Hidden', 'enabled' => false, 'fields' => ['zenText' => 'Hidden text']],
+        ]]);
+        $uid = $product->uid;
+        $file = exportProducts();
+        $blocks = fn($html) => $html->filter('.matrixblock [data-attribute="title"] input')->each(fn($node) => $node->attr('value'));
+
+        $product = product($uid);
+        $product->title = 'Changed';
+        save($product);
+        $variant = variants($uid)['Small'];
+        $variant->setFieldValue('zenText', 'Changed');
+        save($variant);
+        $review = review($uid, $file);
+        check($blocks($review['old']) === ['Shown', 'Hidden'] && $blocks($review['new']) === ['Shown', 'Hidden'], "$label of an existing product");
+        check($review['new']->filter('.status-badge')->each(fn($node) => $node->attr('id')) === ['variants.0.fields.zenText-status'], "$label without marking them as changed");
+
+        forget($uid);
+        check($blocks(review($uid, $file)['new']) === ['Shown', 'Hidden'], "$label of a new product");
+    });
+
     echo "-- Older export files\n";
 
     scenario('an older file creates a new product with the variants it has', function(string $label) use ($set) {
