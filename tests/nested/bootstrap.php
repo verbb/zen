@@ -122,8 +122,8 @@ function importRows(array $export): array
     return Zen::$plugin->getImport()->getImportConfiguration($export, true)[0]['rows'] ?? [];
 }
 
-// Passes the content through an export file, as older files are told apart by what’s in the .zip
-function importFile(array $export, bool $older): array
+// Passes the content through an export file, and gives its name to the callback
+function withImportFile(array $export, bool $older, callable $callback): mixed
 {
     $filename = 'zen-import-' . random_int(100000, 999999) . '_' . random_int(100000, 999999) . '.zip';
     $path = Craft::$app->getPath()->getTempPath() . DIRECTORY_SEPARATOR . $filename;
@@ -138,10 +138,28 @@ function importFile(array $export, bool $older): array
     $zip->close();
 
     try {
-        return Zen::$plugin->getImport()->getImportPayload($filename);
+        return $callback($filename);
     } finally {
         FileHelper::unlink($path);
         FileHelper::removeDirectory(substr($path, 0, -4));
+    }
+}
+
+// Older files are told apart by what’s in the .zip
+function importFile(array $export, bool $older): array
+{
+    return withImportFile($export, $older, fn(string $filename) => Zen::$plugin->getImport()->getImportPayload($filename));
+}
+
+// Runs the whole import as Zen does, for what depends on everything that’s in the file
+function runImport(array $export, array $elementsToExclude = []): void
+{
+    resetCaches();
+
+    try {
+        withImportFile($export, false, fn(string $filename) => Zen::$plugin->getImport()->runImport($filename, $elementsToExclude));
+    } finally {
+        resetCaches();
     }
 }
 

@@ -61,6 +61,7 @@ class Import extends Component
     // =========================================================================
 
     private array $_dependencies = [];
+    private array $_pendingActions = [];
     private array $_storedFiles = [];
     private ?bool $_allowUserPrivileges = null;
 
@@ -497,8 +498,12 @@ class Import extends Component
         $elementIdentifier = $elementType::elementUniqueIdentifier();
 
         // Allow element type classes to modify
-        if (!$elementType::beforeImport($importAction)) {
-            return false;
+        try {
+            if (!$elementType::beforeImport($importAction)) {
+                return false;
+            }
+        } finally {
+            unset($this->_pendingActions[spl_object_id($importAction)]);
         }
 
         // Are there any dependencies on the element (does it contain a reference to another element?)
@@ -563,7 +568,19 @@ class Import extends Component
             }
         }
 
+        $this->_pendingActions = [];
+
+        foreach ($elementImportActions as $elementImportAction) {
+            $this->_pendingActions[spl_object_id($elementImportAction)] = $elementImportAction;
+        }
+
         return $elementImportActions;
+    }
+
+    public function getPendingActions(string $elementType): array
+    {
+        // What's still to be imported, for elements that need to know what else is about to change
+        return array_filter($this->_pendingActions, fn(ElementImportAction $importAction) => $importAction->elementType === $elementType);
     }
 
     public function moveItemsInStructure(): void

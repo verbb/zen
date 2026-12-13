@@ -129,6 +129,8 @@ class Product extends ZenElement
         $product = $importAction->element;
 
         if ($importAction->action !== ElementImportAction::ACTION_DELETE) {
+            Variant::requireUniqueSkus($product);
+
             foreach ($product->getVariants(true) as $variant) {
                 if (!Zen::$plugin->getFields()->beforeElementImport($variant)) {
                     return false;

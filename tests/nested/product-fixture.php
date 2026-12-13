@@ -26,6 +26,7 @@ use verbb\zen\elements\Entry as ZenEntry;
 use verbb\zen\elements\Product as ZenProduct;
 use verbb\zen\helpers\Plugin;
 use verbb\zen\Zen;
+use yii\base\UserException;
 
 require __DIR__ . '/bootstrap.php';
 
@@ -116,6 +117,20 @@ function forget(string $uid): void
     Craft::$app->getElements()->deleteElement(product($uid), true);
 }
 
+// Returns why the import was stopped
+function stopped(callable $callback): ?string
+{
+    try {
+        $callback();
+    } catch (UserException $e) {
+        return $e->getMessage();
+    } finally {
+        resetCaches();
+    }
+
+    return null;
+}
+
 // What Zen exported on Commerce 5.0 to 5.3, the last versions it could export a product’s variants on. These only had enabled
 // variants, with the price they sell for, and no word on anything else Commerce 5 added.
 function olderProducts(array $export): array
@@ -159,6 +174,7 @@ try {
         'name' => 'Zen Entries',
         'handle' => 'zenEntries',
         'type' => Section::TYPE_CHANNEL,
+        'enableVersioning' => false,
         'entryTypes' => [entryType('zenEntry', [$relatedProducts, $relatedVariants])],
         'siteSettings' => [$siteId => new Section_SiteSettings(['siteId' => $siteId, 'enabledByDefault' => true])],
     ]);
@@ -566,6 +582,152 @@ try {
         check(str_contains((string)$preview['new'], 'MEDIUM') && str_contains((string)$preview['new'], 'variants-status'), "$label of a new product");
         resetCaches();
         check(Zen::$plugin->getImport()->getImportConfiguration($file)['summary']['add'] === 1, "$label (the list shows the product)");
+    });
+
+    echo "-- SKUs used by other products\n";
+
+    $taken = 'The SKU “%s” is already used by “%s”.';
+
+    scenario('a new product with a SKU another product has', function(string $label) use ($taken) {
+        $uid = createProduct(['Small' => [], 'Large' => []])->uid;
+        $file = exportProducts();
+        forget($uid);
+        $other = createProduct(['Taken' => ['sku' => 'large', 'enabled' => false]], 'Other', attributes: ['enabled' => false])->uid;
+        check(stopped(fn() => import($file)) === sprintf($taken, 'large', 'Other'), "$label stops the import, whatever the case or status");
+        check(product($uid) === null && (int)Variant::find()->status(null)->count() === 1, "$label isn’t created");
+        check(stopped(fn() => runImport($file)) !== null, "$label stops the whole import");
+        changeVariant($other, 'Taken', ['sku' => 'OTHER']);
+        import($file);
+        check(values($uid, 'sku') === ['Small' => 'SMALL', 'Large' => 'LARGE'], "$label is created once the SKU is free");
+    });
+
+    scenario('an existing variant changed to a SKU another product has', function(string $label) use ($taken) {
+        $uid = createProduct(['Small' => ['sku' => 'TAKEN'], 'Large' => []])->uid;
+        $file = exportProducts();
+        changeVariant($uid, 'Small', ['sku' => 'MINE']);
+        createProduct(['Taken' => []], 'Other');
+        check(stopped(fn() => import($file)) === sprintf($taken, 'TAKEN', 'Other'), "$label stops the import");
+        check(values($uid, 'sku') === ['Small' => 'MINE', 'Large' => 'LARGE'], "$label is left as it was");
+    });
+
+    scenario('every SKU that’s taken', function(string $label) use ($taken) {
+        $uid = createProduct(['Small' => [], 'Large' => []])->uid;
+        $file = exportProducts();
+        forget($uid);
+        createProduct(['One' => ['sku' => 'SMALL']], 'First');
+        createProduct(['Two' => ['sku' => 'LARGE']], 'Second');
+        $message = (string)stopped(fn() => import($file));
+        check(str_contains($message, sprintf($taken, 'SMALL', 'First')) && str_contains($message, sprintf($taken, 'LARGE', 'Second')), "$label is in the error");
+    });
+
+    scenario('a SKU that a deleted product had', function(string $label) use ($elements) {
+        $uid = createProduct(['Small' => []])->uid;
+        $file = exportProducts();
+        forget($uid);
+        $elements->deleteElement(createProduct(['Small' => []], 'Other'));
+        import($file);
+        check(values($uid, 'sku') === ['Small' => 'SMALL'], "$label can be used");
+    });
+
+    scenario('a SKU that’s only in a draft of another product', function(string $label) {
+        $uid = createProduct(['Small' => []])->uid;
+        $file = exportProducts();
+        forget($uid);
+        $draft = Craft::$app->getDrafts()->createDraft(createProduct(['Other' => []], 'Other'), Craft::$app->getUser()->getId());
+        createVariant($draft, 'Small');
+        import($file);
+        check(values($uid, 'sku') === ['Small' => 'SMALL'], "$label can be used");
+    });
+
+    scenario('variants without a SKU', function(string $label) {
+        $uid = createProduct(['Small' => ['sku' => '', 'enabled' => false]])->uid;
+        $file = exportProducts();
+        forget($uid);
+        createProduct(['Other' => ['sku' => '', 'enabled' => false]], 'Other');
+        import($file);
+        check(variants($uid)['Small']->getSkuAsText() === '', "$label don’t stop the import");
+    });
+
+    scenario('SKUs that moved between the variants of one product', function(string $label) {
+        $uid = createProduct(['Small' => ['sku' => 'A'], 'Large' => ['sku' => 'B']])->uid;
+        $file = exportProducts();
+        changeVariant($uid, 'Small', ['sku' => 'C']);
+        changeVariant($uid, 'Large', ['sku' => 'A']);
+        changeVariant($uid, 'Small', ['sku' => 'B']);
+        import($file);
+        check(values($uid, 'sku') === ['Small' => 'A', 'Large' => 'B'], "$label are imported");
+    });
+
+    scenario('a SKU that was already used twice', function(string $label) {
+        $product = createProduct(['Small' => []]);
+        $file = exportProducts();
+        $product->title = 'Changed';
+        save($product);
+        createProduct(['Small' => []], 'Other');
+        import($file);
+        check(product($product->uid)->title === 'Product', "$label doesn’t stop other changes to the product");
+    });
+
+    scenario('SKUs that were swapped between products', function(string $label) use ($taken) {
+        $first = createProduct(['Small' => ['sku' => 'A']], 'First')->uid;
+        $second = createProduct(['Large' => ['sku' => 'B']], 'Second')->uid;
+        $file = exportProducts();
+        changeVariant($first, 'Small', ['sku' => 'C']);
+        changeVariant($second, 'Large', ['sku' => 'A']);
+        changeVariant($first, 'Small', ['sku' => 'B']);
+        $read = fn() => [values($first, 'sku')['Small'], values($second, 'sku')['Large']];
+
+        foreach ([0 => 'the first', 1 => 'the second'] as $index => $name) {
+            check(str_contains((string)stopped(fn() => runImport($file, ['product' => [$index]])), 'is already used by'), "$label stop the import when $name is left out of it");
+            check($read() === ['B', 'A'], "$label are left as they were when $name is left out");
+        }
+
+        runImport($file);
+        check($read() === ['A', 'B'], "$label are imported together");
+    });
+
+    scenario('a SKU from a product that’s deleted in the same import', function(string $label) use ($elements) {
+        $uid = createProduct(['Small' => []])->uid;
+        $file = exportProducts();
+        forget($uid);
+        $other = createProduct(['Small' => []], 'Other');
+        $elements->deleteElement($other);
+        $file[ZenProduct::class]['deleted'] = array_values(array_filter(exportProducts()[ZenProduct::class]['deleted'], fn($item) => $item['uid'] === $other->uid));
+        $elements->restoreElement(Product::find()->uid($other->uid)->trashed()->status(null)->one());
+        check(values($other->uid, 'sku') === ['Small' => 'SMALL'], "$label (before)");
+        runImport($file);
+        check(values($uid, 'sku') === ['Small' => 'SMALL'] && product($other->uid) === null, "$label can be used");
+    });
+
+    scenario('a SKU from a product that can’t be imported itself', function(string $label) use ($taken) {
+        $first = createProduct(['Small' => ['sku' => 'A']], 'First')->uid;
+        $second = createProduct(['Large' => ['sku' => 'B']], 'Second')->uid;
+        $file = exportProducts();
+        changeVariant($first, 'Small', ['sku' => 'C']);
+        changeVariant($second, 'Large', ['sku' => 'A']);
+        createProduct(['Other' => ['sku' => 'B']], 'Other');
+        check(stopped(fn() => runImport($file)) !== null, "$label stops the import");
+        check([values($first, 'sku')['Small'], values($second, 'sku')['Large']] === ['C', 'A'], "$label isn’t used twice");
+    });
+
+    scenario('a related product or variant with a SKU another product has', function(string $label) use ($entry, $elements, $taken) {
+        $product = createProduct(['Small' => [], 'Large' => []]);
+        $owner = $entry('Owner', ['zenProducts' => [$product->id]]);
+        $file = export(ZenEntry::class, ['section' => 'zenEntries']);
+        $elements->deleteElement($owner, true);
+        forget($product->uid);
+        $other = createProduct(['Small' => []], 'Other');
+        check(stopped(fn() => import($file)) === sprintf($taken, 'SMALL', 'Other'), "$label stops the import for a product");
+
+        $elements->deleteElement($other, true);
+        $product = createProduct(['Small' => [], 'Large' => []]);
+        $owner = $entry('Owner', ['zenVariants' => [variants($product->uid)['Small']->id]]);
+        $file = export(ZenEntry::class, ['section' => 'zenEntries']);
+        $elements->deleteElement($owner, true);
+        $elements->deleteElement(variants($product->uid)['Small'], true);
+        createProduct(['Small' => []], 'Other');
+        check(stopped(fn() => import($file)) === sprintf($taken, 'SMALL', 'Other'), "$label stops the import for a variant");
+        check(array_keys(variants($product->uid)) === ['Large'] && !Entry::find()->uid($owner->uid)->status(null)->exists(), "$label isn’t imported");
     });
 
     echo "-- Older export files\n";

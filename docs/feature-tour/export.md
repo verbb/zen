@@ -20,6 +20,8 @@ Products are exported with all of their variants, including disabled ones. Impor
 
 Each variant keeps its own base price and base promotional price. Prices from catalog pricing rules aren't exported, because the rules on each install work those out. Tax and shipping categories are matched by handle. If the destination doesn't have the category, an existing variant keeps the one it has and a new variant gets the default.
 
+An import stops when a variant's SKU is already used by another product on the destination, and the error gives the SKU and the product that has it. Anything imported before that point stays, so change one of the SKUs and run the import again. If you've turned off **Stop on Error** in Zen's settings, only that product is skipped. SKUs that moved between products are fine when those products are in the same import.
+
 Stock levels aren't exported, as they change with the orders on each install. A new variant that tracks inventory starts with no stock, so set its stock on the destination after importing.
 
 ## Start with a Small Round Trip
