@@ -8,6 +8,7 @@
 - Fixed disabled Matrix blocks being imported as enabled.
 - Fixed new elements being imported at the top level of their structure when their parent is disabled.
 - Fixed an error when viewing an element’s details in the import review on Craft 5.9 and later with Dev Mode on.
+- Fixed Zen being unable to install or update on PHP 8.2 and 8.3 with Composer’s default settings, as Composer blocks a package that Zen’s text comparison library needed. Zen no longer uses that library, and the import review shows text changes as before.
 
 ## 2.0.18 - 2026-11-30
 

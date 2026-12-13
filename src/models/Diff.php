@@ -1,9 +1,9 @@
 <?php
 namespace verbb\zen\models;
 
-use craft\base\Model;
+use verbb\zen\helpers\TextDiff;
 
-use Mistralys\Diff\Diff as DiffText;
+use craft\base\Model;
 
 class Diff extends Model
 {
@@ -20,7 +20,7 @@ class Diff extends Model
     public function getDiffHtml(): ?string
     {
         if (is_string($this->oldValue) && is_string($this->newValue)) {
-            return DiffText::compareStrings($this->oldValue, $this->newValue)->toHTML();
+            return TextDiff::getHtml($this->oldValue, $this->newValue);
         }
 
         return null;
