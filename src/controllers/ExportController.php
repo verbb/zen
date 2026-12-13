@@ -2,6 +2,7 @@
 namespace verbb\zen\controllers;
 
 use verbb\zen\Zen;
+use verbb\zen\services\Export;
 
 use Craft;
 use craft\helpers\DateTimeHelper;
@@ -62,6 +63,7 @@ class ExportController extends Controller
         }
 
         $zip->addFromString('content.json', Json::encode($json));
+        $zip->addFromString(Export::INFO_FILENAME, Json::encode(['version' => Zen::$plugin->getVersion()]));
 
         // Some elements will define extra files to be saved in the export zip
         foreach (Zen::$plugin->getExport()->getStoredExportFiles() as $file) {

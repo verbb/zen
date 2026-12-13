@@ -6,6 +6,9 @@
 - Fixed disabled, scheduled and expired elements being left out of exports, so disabling an entry was never carried over to the install it’s imported into. ([#12](https://github.com/verbb/zen/issues/12))
 - Fixed elements that are disabled for one site being imported as enabled for it. The import review now shows **Enabled for Site** on multi-site installs.
 - Fixed disabled Matrix blocks being imported as enabled.
+- Fixed disabled Neo blocks and Super Table rows being left out of exports, and being deleted from the install you import into when anything else in the same element changed. Both installs need this version, and export files from earlier versions still import as they did.
+- Fixed relations to disabled, scheduled and expired elements being left out of exports, and being removed from the install you import into when anything else in the same element changed.
+- Fixed an error when importing elements with Super Table rows, and row titles being left out of exports.
 - Fixed new elements being imported at the top level of their structure when their parent is disabled.
 - Fixed an error when viewing an element’s details in the import review on Craft 5.9 and later with Dev Mode on.
 - Fixed Zen being unable to install or update on PHP 8.2 and 8.3 with Composer’s default settings, as Composer blocks a package that Zen’s text comparison library needed. Zen no longer uses that library, and the import review shows text changes as before.

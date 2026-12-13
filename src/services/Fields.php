@@ -39,6 +39,7 @@ class Fields extends Component
     private array $_fieldTypeMap = [];
     private array $_fieldHashes = [];
     private array $_fieldsByHandle = [];
+    private bool $_isOlderExport = false;
 
 
     // Public Methods
@@ -249,6 +250,18 @@ class Fields extends Component
         return null;
     }
 
+    public function getIsOlderExport(): bool
+    {
+        return $this->_isOlderExport;
+    }
+
+    public function setIsOlderExport(bool $isOlderExport): void
+    {
+        // Older export files leave out disabled nested and related elements. Leave them out of what they’re compared with
+        // too, or every one on this install would look like it had been removed.
+        $this->_isOlderExport = $isOlderExport;
+    }
+
     public function getEagerLoadingMap(): array
     {
         $mapKey = [];
@@ -259,7 +272,14 @@ class Fields extends Component
             }
         }
 
-        return array_merge(...$mapKey);
+        $map = array_merge(...$mapKey);
+
+        // Only enabled elements are eager-loaded by default
+        if (!$this->_isOlderExport) {
+            $map = array_map(fn(string $key) => [$key, ['status' => null]], $map);
+        }
+
+        return $map;
     }
 
 

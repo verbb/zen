@@ -423,6 +423,7 @@ class Import extends Component
 
         $payloadPath = Craft::$app->getPath()->getTempPath() . DIRECTORY_SEPARATOR . basename($filename, '.zip');
         $content = [];
+        $isOlderExport = true;
 
         // Just in case the .zip file hasn't been extracted yet
         if (!is_dir($payloadPath)) {
@@ -439,6 +440,8 @@ class Import extends Component
 
             if ($filename === 'content.json') {
                 $content = Json::decode(file_get_contents($file));
+            } elseif ($filename === Export::INFO_FILENAME) {
+                $isOlderExport = false;
             } else {
                 $this->storeImportFile([
                     'filename' => $filename,
@@ -447,6 +450,8 @@ class Import extends Component
                 ]);
             }
         }
+
+        Zen::$plugin->getFields()->setIsOlderExport($isOlderExport);
 
         // Keys are used as class names when importing, so only accept the element types registered with Zen
         $elementTypes = Zen::$plugin->getElements()->getAllElementTypes();

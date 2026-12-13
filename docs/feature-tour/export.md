@@ -3,7 +3,7 @@ The first step with Zen is to visit the install where you want to export your co
 
 ![Selecting content to export with Zen](../../screenshots/zen-import-export.png)
 
-Exports will contain a `.json` file which is a serialized collection of your content for all elements. It'll also contain any local assets for any asset fields or asset elements. These are so that they can be uploaded along with the asset element itself.
+Exports will contain a `.json` file which is a serialized collection of your content for all elements. It'll also contain any local assets for any asset fields or asset elements. These are so that they can be uploaded along with the asset element itself. A second, smaller `.json` file records the version of Zen that made the export.
 
 ## Elements
 Most elements are grouped in some form. Entries have sections, Categories have groups, Users have groups, etc. When exporting, you can pick all element "groups", or pick just what you need.
@@ -12,6 +12,8 @@ Most elements are grouped in some form. Entries have sections, Categories have g
 For particularly large installs, it might be helpful to select a date range of content to export, rather than export _everything_. Using the date range controls, this will select only elements whose `dateUpdated` value falls between the two dates.
 
 Elements are included whatever their status, so disabled, scheduled and expired entries are exported along with live ones. They keep that status when they're imported, including when they're only disabled for one site.
+
+The same goes for content inside an element. Disabled Matrix entries, Neo blocks and Super Table rows are exported and stay disabled when they're imported, and relations to disabled elements are kept.
 
 ## Start with a Small Round Trip
 

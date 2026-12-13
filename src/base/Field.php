@@ -1,11 +1,13 @@
 <?php
 namespace verbb\zen\base;
 
+use verbb\zen\Zen;
 use verbb\zen\base\FieldInterface as ZenFieldInterface;
 use verbb\zen\events\ElementFieldImportEvent;
 
 use craft\base\ElementInterface;
 use craft\base\FieldInterface;
+use craft\elements\db\ElementQuery;
 
 use yii\base\Event;
 
@@ -66,6 +68,25 @@ abstract class Field implements ZenFieldInterface
             'field' => $field,
             'element' => $element,
         ]));
+    }
+
+
+    // Protected Methods
+    // =========================================================================
+
+    protected static function getValueElements(mixed $value): iterable
+    {
+        // Eager-loaded values already have their disabled elements, see `Fields::getEagerLoadingMap()`. Changing a query
+        // also clears any unsaved elements it was given, which already have their disabled ones too.
+        if (
+            $value instanceof ElementQuery &&
+            $value->getCachedResult() === null &&
+            !Zen::$plugin->getFields()->getIsOlderExport()
+        ) {
+            $value = (clone $value)->status(null);
+        }
+
+        return $value->all();
     }
 
 }

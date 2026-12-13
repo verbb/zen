@@ -13,6 +13,13 @@ use DateTime;
 
 class Export extends Component
 {
+    // Constants
+    // =========================================================================
+
+    // Export files from before this was added leave out disabled nested and related elements
+    public const INFO_FILENAME = 'zen-export.json';
+
+
     // Properties
     // =========================================================================
 
@@ -72,6 +79,8 @@ class Export extends Component
         $json = [];
 
         $elementsService = Zen::$plugin->getElements();
+
+        Zen::$plugin->getFields()->setIsOlderExport(false);
 
         $fromDate->setTime(0, 0, 0);
         $toDate->setTime(23, 59, 59);

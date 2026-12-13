@@ -26,7 +26,7 @@ class RelationField extends ZenField
         // Swap IDs to serialized elements for export
         $elements = [];
 
-        foreach ($value->all() as $el) {
+        foreach (static::getValueElements($value) as $el) {
             if ($registeredElement = Zen::$plugin->getElements()->getElementByType(get_class($el))) {
                 $elements[] = $registeredElement::getSerializedElement($el, true);
             }
@@ -79,7 +79,7 @@ class RelationField extends ZenField
 
             // If this is the old element, ensure we don't use the cache, which will reflect what the field _will_ be.
             if ($type === 'old') {
-                $tempElements = $element->getFieldValue($field->handle)->all();
+                $tempElements = static::getValueElements($element->getFieldValue($field->handle));
             }
 
             foreach ($tempElements as $tempElement) {

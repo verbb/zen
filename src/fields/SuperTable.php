@@ -2,19 +2,14 @@
 namespace verbb\zen\fields;
 
 use verbb\zen\Zen;
-use verbb\zen\base\Field as ZenField;
-use verbb\zen\helpers\ArrayHelper;
-use verbb\zen\models\ElementDiffer;
 
-use Craft;
 use craft\base\ElementInterface;
 use craft\base\FieldInterface;
 
-use verbb\supertable\SuperTable as SuperTablePlugin;
-use verbb\supertable\elements\SuperTableBlockElement;
 use verbb\supertable\fields\SuperTableField;
 
-class SuperTable extends BlockField
+// Super Table fields are Matrix fields, and their rows are entries. The exported format is kept from when they weren’t.
+class SuperTable extends Matrix
 {
     // Static Methods
     // =========================================================================
@@ -28,11 +23,10 @@ class SuperTable extends BlockField
     {
         // Swap IDs to UIDs for export
         $blocks = [];
-        $new = 0;
 
         $fieldsService = Zen::$plugin->getFields();
 
-        foreach ($value->all() as $block) {
+        foreach (static::getValueElements($value) as $block) {
             $serializedFieldValues = [];
 
             // Serialize all nested fields properly through Zen
@@ -45,11 +39,21 @@ class SuperTable extends BlockField
                 $serializedFieldValues[$fieldKey] = $fieldsService->serializeValue($subField, $block, $subValue);
             }
 
-            $blocks[] = [
+            $data = [
                 'type' => $block->getType()->uid,
                 'uid' => $block->uid,
                 'fields' => $serializedFieldValues,
             ];
+
+            if (!$block->enabled) {
+                $data['enabled'] = false;
+            }
+
+            if ($block->getType()->hasTitleField && !$fieldsService->getIsOlderExport()) {
+                $data['title'] = $block->title;
+            }
+
+            $blocks[] = $data;
         }
 
         return $blocks;
@@ -57,55 +61,16 @@ class SuperTable extends BlockField
 
     public static function normalizeValue(FieldInterface $field, ElementInterface $element, mixed $value): mixed
     {
-        if (!is_array($value)) {
-            return $value;
-        }
-
-        // Either find the existing block via UID, or set it as new
-        $blocks = [];
-        $new = 0;
-
-        $blockTypes = ArrayHelper::index(SuperTablePlugin::$plugin->getService()->getAllBlockTypes(), 'uid');
-        $fieldsService = Zen::$plugin->getFields();
-
-        foreach ($value as $block) {
-            $blockUid = $block['uid'] ?? null;
-
-            if ($blockUid) {
-                $existingBlock = SuperTableBlockElement::find()->uid($blockUid)->status(null)->one() ?? new SuperTableBlockElement();
-            } else {
-                $existingBlock = new SuperTableBlockElement();
-            }
-
-            // Ensure that we track the owner of any existing (or new) block for inner fields (see relation fields)
-            $existingBlock->owner = $element;
-            $existingBlock->uid = $blockUid;
-
-            $blockId = $existingBlock->id ?? 'new' . ++$new;
-
-            $normalizedFieldValues = [];
-
-            $blockTypeUid = $block['type'] ?? null;
-            $blockType = $blockTypes[$blockTypeUid] ?? null;
-
-            // Serialize all nested fields properly through Zen
-            if ($blockType) {
-                // Swap out the UID with the ID now it's been ported
-                $block['type'] = $blockType->id;
-
-                foreach ($fieldsService->getCustomFields($blockType) as $subField) {
-                    $subValue = $block['fields'][$subField->handle] ?? null;
-
-                    $normalizedFieldValues[$subField->handle] = $fieldsService->normalizeValue($subField, $existingBlock, $subValue);
+        if (is_array($value)) {
+            foreach ($value as $key => $block) {
+                if ($block) {
+                    $value[$key]['typeUid'] = $block['type'] ?? null;
+                    $value[$key]['enabled'] = $block['enabled'] ?? true;
                 }
             }
-
-            $block['fields'] = $normalizedFieldValues;
-
-            $blocks[$blockId] = $block;
         }
 
-        return $blocks;
+        return parent::normalizeValue($field, $element, $value);
     }
 
 }

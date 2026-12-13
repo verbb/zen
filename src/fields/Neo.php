@@ -32,7 +32,7 @@ class Neo extends BlockField
 
         $fieldsService = Zen::$plugin->getFields();
 
-        foreach ($value->all() as $block) {
+        foreach (static::getValueElements($value) as $block) {
             $serializedFieldValues = [];
 
             // Serialize all nested fields properly through Zen
