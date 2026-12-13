@@ -876,6 +876,11 @@ abstract class Element implements ZenElementInterface
             }
         }
 
+        // Variants have some of the same attributes and fields as their product, but their own selectors
+        if (!str_starts_with($selector, 'variants')) {
+            $result = $result->reduce(fn($node) => !$node->closest('[data-attribute="variants"]'));
+        }
+
         return $result;
     }
 }

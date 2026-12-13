@@ -127,6 +127,17 @@ class ElementDiffer extends Model
             return $this->doDiff(($oldValue ?? []), ($newValue ?? []));
         }
 
+        // Variants have their own fields, so compare each one the same way as an element
+        if ($key === 'variants' && is_array($oldValue) && is_array($newValue)) {
+            $diffs = [];
+
+            foreach (ArrayHelper::getAllKeys($oldValue, $newValue) as $nestedKey) {
+                $diffs[$nestedKey] = $this->doDiff(($oldValue[$nestedKey] ?? []), ($newValue[$nestedKey] ?? []));
+            }
+
+            return array_filter($diffs);
+        }
+
         if ($this->isEmpty($oldValue) && !$this->isEmpty($newValue)) {
             return new DiffAdd(['newValue' => $newValue]);
         }

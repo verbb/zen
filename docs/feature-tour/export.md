@@ -15,6 +15,13 @@ Elements are included whatever their status, so disabled, scheduled and expired 
 
 The same goes for content inside an element. Disabled Matrix entries, Neo blocks and Super Table rows are exported and stay disabled when they're imported, and relations to disabled elements are kept.
 
+## Commerce Products
+Products are exported with all of their variants, including disabled ones. Importing a product creates, updates, reorders and removes variants so they match the install you exported from. A variant that only exists on the destination is removed when you import a change to its product, so check the **Variants** tab in the [import preview](docs:feature-tour/import) first.
+
+Each variant keeps its own base price and base promotional price. Prices from catalog pricing rules aren't exported, because the rules on each install work those out. Tax and shipping categories are matched by handle. If the destination doesn't have the category, an existing variant keeps the one it has and a new variant gets the default.
+
+Stock levels aren't exported, as they change with the orders on each install. A new variant that tracks inventory starts with no stock, so set its stock on the destination after importing.
+
 ## Start with a Small Round Trip
 
 Use related installations of the same Craft project with matching project configuration. Zen identifies content and its related configuration using identifiers such as UIDs; it is not a field-layout migration tool for unrelated sites. Ensure the destination has the required sections, fields, sites and plugins before exporting content.

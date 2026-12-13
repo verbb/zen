@@ -122,6 +122,20 @@ class RelationField extends ZenField
             array_walk($oldValue, $callback);
         }
 
+        // Only the relation is imported for a product or variant that's already related, so what it sells for is noise too.
+        // Others could be new to this install, and need everything to be created.
+        if (is_array($newValue) && is_array($oldValue)) {
+            $uids = array_intersect(ArrayHelper::getColumn($newValue, 'uid'), ArrayHelper::getColumn($oldValue, 'uid'));
+
+            foreach ([&$newValue, &$oldValue] as &$items) {
+                foreach ($items as $key => $item) {
+                    if (str_starts_with($item['type'] ?? '', 'craft\\commerce\\elements\\') && in_array($item['uid'] ?? null, $uids, true)) {
+                        $items[$key] = array_intersect_key($item, array_flip(['type', 'title', 'slug', 'uid', 'enabled', 'enabledForSite', 'siteUid']));
+                    }
+                }
+            }
+        }
+
         return null;
     }
 

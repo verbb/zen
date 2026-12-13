@@ -8,7 +8,7 @@ Each element in the table will show what sort of state this element is, and a su
 
 ![Configuring a Zen import](../../screenshots/zen-configure.png)
 
-You can also see a preview of the changes for the element. Expand the "Preview" pane, and you'll see a side-by-side view of the existing element, and the soon-to-be imported element.
+You can also see a preview of the changes for the element. Expand the "Preview" pane, and you'll see a side-by-side view of the existing element, and the soon-to-be imported element. Commerce products have a **Variants** tab, with the values of each variant.
 
 ### Review Your Import
 Once you're happy with the import configuration, proceed to the final "Review" step, where you can do a final check before running the import.

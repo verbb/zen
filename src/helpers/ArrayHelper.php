@@ -28,7 +28,16 @@ class ArrayHelper extends BaseArrayHelper
             }
 
             // Keep disabled statuses, as anything without one is imported as enabled
-            if (!$value && !($value === false && in_array($key, ['enabled', 'enabledForSite'], true))) {
+            if ($value === false && in_array($key, ['enabled', 'enabledForSite'], true)) {
+                continue;
+            }
+
+            // A promotional price of zero is free, where an empty one isn't on promotion
+            if ($key === 'basePromotionalPrice' && is_numeric($value)) {
+                continue;
+            }
+
+            if (!$value) {
                 unset($data[$key]);
             }
         }
