@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.1.0 - 2026-12-19
 
 ### Fixed
 - Fixed disabled, scheduled and expired elements being left out of exports, so disabling an entry was never carried over to the install it’s imported into. ([#12](https://github.com/verbb/zen/issues/12))
