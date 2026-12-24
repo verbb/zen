@@ -71,6 +71,9 @@ export const createVueApp = (props) => {
     // Provide `this.clone()` for easy object cloning in SFCs.
     app.config.globalProperties.clone = clone;
 
+    // Whether Craft is in Dev Mode. Accessible via `this.$devMode` in SFCs.
+    app.config.globalProperties.$devMode = Boolean(props.devMode);
+
     // Global events. Accessible via `this.$events` in SFCs.
     app.config.globalProperties.$events = mitt();
 

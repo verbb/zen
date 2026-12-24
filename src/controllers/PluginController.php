@@ -6,6 +6,7 @@ use verbb\zen\helpers\Plugin;
 use verbb\zen\models\Settings;
 
 use Craft;
+use craft\helpers\App;
 use craft\helpers\FileHelper;
 use craft\helpers\Json;
 use craft\web\Controller;
@@ -30,6 +31,7 @@ class PluginController extends Controller
         $view->registerJs('new Craft.Zen.App(' . Json::encode([
             'basePath' => "$path/zen",
             'systemName' => Craft::$app->getSystemName(),
+            'devMode' => App::devMode(),
         ]) . ');');
 
         return $this->renderTemplate('zen');

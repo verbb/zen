@@ -117,7 +117,7 @@ export default {
                 .catch((error) => {
                     this.error = true;
 
-                    const info = getErrorMessage(error);
+                    const info = getErrorMessage(error, this.$devMode);
                     this.errorMessage = `<h1>${info.heading}</h1><br>${info.text}<br>${info.trace}`;
                 })
                 .finally(() => {
