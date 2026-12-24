@@ -104,7 +104,7 @@ export default {
                         error.response.data = JSON.parse(jsonRawResponse);
                     }
 
-                    const info = getErrorMessage(error);
+                    const info = getErrorMessage(error, this.$devMode);
                     this.errorMessage = `${info.text}<br><small>${info.trace}</small>`;
                 })
                 .finally(() => {

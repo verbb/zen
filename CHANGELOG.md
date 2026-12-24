@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- The JavaScript stack trace for a failed request when importing or exporting is now only shown in Dev Mode.
+
 ## 1.0.9 - 2026-11-30
 
 ### Fixed

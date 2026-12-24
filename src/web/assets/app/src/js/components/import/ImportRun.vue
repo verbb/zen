@@ -124,7 +124,7 @@ export default {
                         taskInfo = taskInfo.error;
                     }
 
-                    const info = getErrorMessage(taskInfo);
+                    const info = getErrorMessage(taskInfo, this.$devMode);
 
                     // Check if there are any logs specific to processing each item
                     if (this.processingLog && this.processingLog.length) {
@@ -180,7 +180,7 @@ export default {
                 .catch((error) => {
                     this.error = true;
 
-                    const info = getErrorMessage(error);
+                    const info = getErrorMessage(error, this.$devMode);
                     this.errorMessage = `<h1>${info.heading}</h1><br>${info.text}<br>${info.trace}`;
                 });
         },
@@ -200,7 +200,7 @@ export default {
                 .catch((error) => {
                     this.error = true;
 
-                    const info = getErrorMessage(error);
+                    const info = getErrorMessage(error, this.$devMode);
                     this.errorMessage = `<h1>${info.heading}</h1><br>${info.text}<br>${info.trace}`;
                 });
         },
