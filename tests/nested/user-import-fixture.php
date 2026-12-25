@@ -82,6 +82,19 @@ try {
         }
     });
 
+    scenario('nested attributes in a row are ignored', function(string $label) {
+        $row = userRow(createUser('zentest'));
+
+        foreach (['attributes', 'Attributes', 'attributesFromRequest', 'ATTRIBUTESFROMREQUEST'] as $key) {
+            resetCaches();
+            $user = ZenUser::getNormalizedElement($row + [$key => ['fullName' => 'Nested']]);
+            check($user->fullName === 'After Import', "$label ($key)");
+        }
+
+        resetCaches();
+        check(ZenUser::getNormalizedElement($row + ['scenario' => User::SCENARIO_PASSWORD])->getScenario() === User::SCENARIO_DEFAULT, "$label (scenario)");
+    });
+
     scenario('elements of different types with the same UID are kept apart', function(string $label) {
         $row = userRow(createUser('zentest'));
         $user = ZenUser::getNormalizedElement($row);

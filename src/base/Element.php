@@ -351,7 +351,10 @@ abstract class Element implements ZenElementInterface
 
         // The element class is always ours to decide, and an import can't set up anything but element attributes
         foreach (array_keys($data) as $key) {
-            if (in_array($key, ['type', '__class', '__construct()']) || str_starts_with($key, 'on ') || str_starts_with($key, 'as ')) {
+            // These set attributes in bulk, past anything that checks them by name. They call setter methods, which PHP matches in any letter case.
+            $setsAttributes = in_array(strtolower($key), ['attributes', 'attributesfromrequest', 'scenario']);
+
+            if ($setsAttributes || in_array($key, ['type', '__class', '__construct()']) || str_starts_with($key, 'on ') || str_starts_with($key, 'as ')) {
                 unset($data[$key]);
             }
         }
