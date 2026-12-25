@@ -148,17 +148,21 @@ export default {
             return Craft.formatDate(value);
         },
 
+        getDateParam(value) {
+            // Send the day that was picked, as converting it to UTC can change which day it is
+            const month = String(value.getMonth() + 1).padStart(2, '0');
+            const day = String(value.getDate()).padStart(2, '0');
+
+            return {
+                date: `${value.getFullYear()}-${month}-${day}`,
+                timezone: this.timezone,
+            };
+        },
+
         updateElements() {
-            const fromDate = this.fromDate.toISOString().split('T')[0];
-            const toDate = this.toDate.toISOString().split('T')[0];
-
-            if (!fromDate || !toDate) {
-                return;
-            }
-
             const data = {
-                fromDate,
-                toDate,
+                fromDate: this.getDateParam(this.fromDate),
+                toDate: this.getDateParam(this.toDate),
             };
 
             this.loading = true;

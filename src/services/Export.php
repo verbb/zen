@@ -10,6 +10,7 @@ use craft\helpers\Json;
 use craft\helpers\StringHelper;
 
 use DateTime;
+use DateTimeInterface;
 
 class Export extends Component
 {
@@ -38,7 +39,7 @@ class Export extends Component
             $toDate->setTime(23, 59, 59);
 
             $query = $elementType::find()
-                ->dateUpdated(['and', '>= ' . Db::prepareDateForDb($fromDate), '< ' . Db::prepareDateForDb($toDate)])
+                ->dateUpdated($this->_getDateUpdatedParam($fromDate, $toDate))
                 ->status(null)
                 ->siteId('*');
 
@@ -111,7 +112,7 @@ class Export extends Component
                 $eagerLoadingMap = array_merge($elementType::getEagerLoadingMap(), $eagerLoadingFieldsMap);
 
                 $query = $elementType::find()
-                    ->dateUpdated(['and', '>= ' . $dateRange[0], '< ' . $dateRange[1]])
+                    ->dateUpdated($this->_getDateUpdatedParam($fromDate, $toDate))
                     ->status(null)
                     ->with($eagerLoadingMap)
                     ->siteId('*');
@@ -155,6 +156,12 @@ class Export extends Component
 
     // Private Methods
     // =========================================================================
+
+    private function _getDateUpdatedParam(DateTime $fromDate, DateTime $toDate): array
+    {
+        // Include the timezone, as element queries read dates without one in the system timezone, not UTC
+        return ['and', '>= ' . $fromDate->format(DateTimeInterface::ATOM), '< ' . $toDate->format(DateTimeInterface::ATOM)];
+    }
 
     private function _decorateOptions(&$options, $depth = 1): void
     {
