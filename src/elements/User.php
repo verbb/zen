@@ -43,7 +43,25 @@ class User extends ZenElement
 
     public static function exportKeyForElement(ElementInterface $element): array
     {
-        return ['group' => $element->group->handle];
+        return ['group' => $element->getGroups()[0]->handle ?? null];
+    }
+
+    public static function exportKeysForElement(ElementInterface $element): array
+    {
+        // Users are matched by their email, so there's nothing to find on another install without one
+        if ($element->getIsDraft() || !$element->email) {
+            return [];
+        }
+
+        $exportKeys = array_map(fn($group) => ['group' => $group->handle], $element->getGroups());
+
+        return $exportKeys ?: [static::exportKeyForElement($element)];
+    }
+
+    public static function exportKeyForCriteria(array $criteria): array
+    {
+        // Only the "Ungrouped" option uses IDs, which can't include users that have since been deleted
+        return array_key_exists('id', $criteria) ? ['group' => null] : $criteria;
     }
 
     public static function getExportOptions(ElementQueryInterface $query): array|bool
@@ -80,7 +98,7 @@ class User extends ZenElement
         $data['admin'] = $element->admin;
         $data['username'] = $element->username;
         $data['email'] = $element->email;
-        $data['password'] = $element->password;
+        $data['password'] = null; // Never include credentials, which can be set on a user when they delete their own account
         $data['hasDashboard'] = $element->hasDashboard;
         $data['name'] = $element->name;
         $data['fullName'] = $element->fullName;

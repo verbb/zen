@@ -106,6 +106,18 @@ abstract class Element implements ZenElementInterface
         return [];
     }
 
+    public static function exportKeysForElement(ElementInterface $element): array
+    {
+        // Most elements belong to a single export option, but some can belong to several, like users
+        return [static::exportKeyForElement($element)];
+    }
+
+    public static function exportKeyForCriteria(array $criteria): array
+    {
+        // Deleted and restored elements are found by their export key, for when an export option's criteria is different
+        return $criteria;
+    }
+
     public static function getExportData(ElementQueryInterface $query, array $params): array
     {
         // Criteria only ever narrow down elements by their own params, never set behaviors, events or raw query parts

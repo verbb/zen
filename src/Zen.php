@@ -113,6 +113,7 @@ class Zen extends Plugin
     private function _registerElementEvents(): void
     {
         // Listen to when we delete and restore elements so that we can record that data to export.
+        Event::on(Elements::class, Elements::EVENT_BEFORE_DELETE_ELEMENT, [$this->getElements(), 'onBeforeDeleteElement']);
         Event::on(Elements::class, Elements::EVENT_AFTER_DELETE_ELEMENT, [$this->getElements(), 'onDeleteElement']);
         Event::on(Elements::class, Elements::EVENT_AFTER_RESTORE_ELEMENT, [$this->getElements(), 'onRestoreElement']);
 

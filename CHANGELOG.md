@@ -5,6 +5,10 @@
 ### Changed
 - The JavaScript stack trace for a failed request when importing or exporting is now only shown in Dev Mode.
 
+### Fixed
+- Fixed deleted and restored users not being included in exports, for users in one group, several groups or none. Users deleted before updating weren’t recorded, so they aren’t included.
+- Fixed deleted and restored Navigation nodes not being included in exports.
+
 ## 2.1.0 - 2026-12-19
 
 ### Fixed

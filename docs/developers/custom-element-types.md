@@ -155,7 +155,27 @@ Returns the groups of elements someone can pick on the export screen. Each item 
 
 **Returns:** `array`
 
-Returns the element query parameters that identify the export group this element belongs to, matching the `criteria` from `getExportOptions()`. Zen stores this when it records an element change, so the change shows under the right group on the export screen.
+Returns the element query parameters that identify the export group this element belongs to, matching the `criteria` from `getExportOptions()`. Zen stores this when an element is deleted or restored, and uses it to include that change when someone exports the group. The two need to match exactly, including the order of the parameters.
+:::
+
+::: reference
+### `exportKeysForElement()`
+
+**Arguments:** `$element` (`ElementInterface`)
+
+**Returns:** `array`
+
+Returns a list of export keys, for elements that can belong to several export groups, such as a user in more than one user group. The default is a list with the array from `exportKeyForElement()`. Return an empty array to not record the deletion or restore.
+:::
+
+::: reference
+### `exportKeyForCriteria()`
+
+**Arguments:** `$criteria` (`array`), the `criteria` of the export group being exported.
+
+**Returns:** `array`
+
+Returns the export key to find deleted and restored elements with. The default is `$criteria`. Override it when the `criteria` from `getExportOptions()` can't be the same as what `exportKeyForElement()` returns.
 :::
 
 ::: reference

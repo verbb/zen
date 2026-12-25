@@ -8,6 +8,13 @@ Exports will contain a `.json` file which is a serialized collection of your con
 ## Elements
 Most elements are grouped in some form. Entries have sections, Categories have groups, Users have groups, etc. When exporting, you can pick all element "groups", or pick just what you need.
 
+Users can belong to several groups, so they're included when you pick any one of them. Users without a group are under **Ungrouped**.
+
+## Deleted and Restored Elements
+Zen records when an element is deleted or restored while the plugin is installed. If that happened within the date range, it's included in the export of the group the element belongs to, and the same element is deleted or restored on the destination when you import it. An element that was deleted and then restored within the date range isn't included as deleted.
+
+A deleted user isn't included if another user now has the same email address, because the import would delete that user instead.
+
 ## Date Range
 For particularly large installs, it might be helpful to select a date range of content to export, rather than export _everything_. Using the date range controls, this will select only elements whose `dateUpdated` value falls between the two dates.
 

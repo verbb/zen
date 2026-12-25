@@ -61,6 +61,13 @@ class NavigationNode extends ZenElement
         return ['nav' => $element->nav->handle];
     }
 
+    public static function exportKeyForCriteria(array $criteria): array
+    {
+        $nav = isset($criteria['navId']) ? Navigation::$plugin->getNavs()->getNavById($criteria['navId']) : null;
+
+        return $nav ? ['nav' => $nav->handle] : $criteria;
+    }
+
     public static function getExportOptions(ElementQueryInterface $query): array|bool
     {
         $options = [];

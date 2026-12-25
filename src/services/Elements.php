@@ -11,9 +11,11 @@ use craft\base\Component;
 use craft\base\ElementInterface;
 use craft\db\ActiveRecord;
 use craft\db\Query;
+use craft\elements\User;
 use craft\events\DraftEvent;
 use craft\events\ElementEvent;
 use craft\events\RegisterComponentTypesEvent;
+use craft\helpers\Db;
 use craft\helpers\Json;
 
 use Throwable;
@@ -89,6 +91,14 @@ class Elements extends Component
         $this->_excludedElement = $event->draft->uid;
     }
 
+    public function onBeforeDeleteElement(ElementEvent $event): void
+    {
+        // A user's groups can't be fetched once they've been permanently deleted, so load them while we can
+        if ($event->element instanceof User) {
+            $event->element->getGroups();
+        }
+    }
+
     public function onDeleteElement(ElementEvent $event): void
     {
         // Record the deleted element so we have a record
@@ -121,7 +131,9 @@ class Elements extends Component
     public function getDeletedElementsForExport(string $elementType, array $dateRange, array $criteria): array
     {
         // In order to get the correct deleted elements that haven't since been restored, we need to do extra work
-        return $this->_getConsolidatedActions($elementType, $dateRange, $criteria, 'delete');
+        $deletedElements = $this->_getConsolidatedActions($elementType, $dateRange, $criteria, 'delete');
+
+        return $this->_excludeRecreatedElements($elementType, $deletedElements);
     }
 
     public function getRestoredElementsForExport(string $elementType, array $dateRange, array $criteria): array
@@ -196,10 +208,20 @@ class Elements extends Component
                 return;
             }
 
-            $record->exportKey =  Json::encode([$registeredElement::exportKey() => $registeredElement::exportKeyForElement($element)]);
+            $exportKeys = $registeredElement::exportKeysForElement($element);
+
+            if (!$exportKeys) {
+                return;
+            }
+
             $record->data = $registeredElement::getSerializedElement($element);
 
-            $record->save(false);
+            // Record it for each export option that it belongs to, so it's included when exporting any of them
+            foreach ($exportKeys as $exportKey) {
+                $elementRecord = clone $record;
+                $elementRecord->exportKey = Json::encode([$registeredElement::exportKey() => $exportKey]);
+                $elementRecord->save(false);
+            }
         } catch (Throwable $e) {
             Zen::error('Unable to record element action: “{message}” {file}:{line}. Trace: “{trace}”', [
                 'message' => $e->getMessage(),
@@ -210,8 +232,42 @@ class Elements extends Component
         }
     }
 
+    private function _excludeRecreatedElements(string $elementType, array $deletedElements): array
+    {
+        $registeredElement = $this->getElementByType($elementType);
+        $elementIdentifier = $registeredElement ? $registeredElement::elementUniqueIdentifier() : 'uid';
+
+        // UIDs are never used again, but a new user can have the email of a deleted one. Importing that deletion
+        // would delete the new user.
+        if ($elementIdentifier === 'uid') {
+            return $deletedElements;
+        }
+
+        $identifiers = array_filter(array_column($deletedElements, $elementIdentifier));
+
+        if (!$identifiers) {
+            return $deletedElements;
+        }
+
+        $existingElements = $registeredElement::find()
+            ->$elementIdentifier(array_map(fn($identifier) => Db::escapeParam((string)$identifier), $identifiers))
+            ->status(null)
+            ->siteId('*')
+            ->all();
+
+        $existingIdentifiers = array_map(fn($element) => mb_strtolower($element->$elementIdentifier), $existingElements);
+
+        return array_values(array_filter($deletedElements, function($deletedElement) use ($elementIdentifier, $existingIdentifiers) {
+            return !in_array(mb_strtolower($deletedElement[$elementIdentifier] ?? ''), $existingIdentifiers, true);
+        }));
+    }
+
     private function _getConsolidatedActions(string $elementType, array $dateRange, array $criteria, string $type): array
     {
+        if ($registeredElement = $this->getElementByType($elementType)) {
+            $criteria = array_map(fn($params) => is_array($params) ? $registeredElement::exportKeyForCriteria($params) : $params, $criteria);
+        }
+
         $actions = (new Query())
             ->select(['*'])
             ->from(ElementAction::tableName())
