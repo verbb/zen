@@ -52,8 +52,10 @@ class ElementImportDependency extends Model
         $elementUid = $sourceData[$elementIdentifier] ?? null;
 
         if ($elementUid) {
+            $cacheKey = $registeredElement . ':' . $elementUid;
+
             // For even more performance, use a fetch-cache
-            if ($cachedExistingElement = Zen::$plugin->getElements()->getCachedExistingElement($elementUid)) {
+            if ($cachedExistingElement = Zen::$plugin->getElements()->getCachedExistingElement($cacheKey)) {
                 return $cachedExistingElement;
             }
 
@@ -64,7 +66,7 @@ class ElementImportDependency extends Model
 
             // Cache it in case we call the same element
             if ($element) {
-                Zen::$plugin->getElements()->setCachedExistingElement($elementUid, $element);
+                Zen::$plugin->getElements()->setCachedExistingElement($cacheKey, $element);
             }
         }
 

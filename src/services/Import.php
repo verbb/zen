@@ -11,6 +11,7 @@ use verbb\zen\models\ElementImportDependency;
 use Craft;
 use craft\base\Component;
 use craft\base\ElementInterface;
+use craft\elements\User;
 use craft\helpers\FileHelper;
 use craft\helpers\Json;
 use craft\helpers\StringHelper;
@@ -515,6 +516,9 @@ class Import extends Component
         // Do a final check to see if the element has already been imported by something else in the import.
         $elementType::checkExistingImportedElement($importAction);
 
+        // This has to follow the check above, as that's what finds the existing account when the import didn't provide an ID
+        $this->_requireUserAccess($element);
+
         if ($importAction->action === ElementImportAction::ACTION_SAVE) {
             $result = Craft::$app->getElements()->saveElement($element);
         }
@@ -619,4 +623,20 @@ class Import extends Component
         }
     }
 
+
+    // Private Methods
+    // =========================================================================
+
+    private function _requireUserAccess(ElementInterface $element): void
+    {
+        // Without admin rights, an import can't change or remove an admin account. Go by the element that's about to
+        // change, rather than the type its row was imported as.
+        if (!$element instanceof User || !$element->id || $this->getAllowUserPrivileges()) {
+            return;
+        }
+
+        if (User::find()->id($element->id)->admin(true)->status(null)->trashed(null)->exists()) {
+            throw new Exception(Craft::t('zen', 'Only admins can import changes to admin accounts.'));
+        }
+    }
 }

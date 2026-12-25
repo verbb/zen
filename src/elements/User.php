@@ -17,8 +17,6 @@ use craft\helpers\ArrayHelper;
 use craft\helpers\Cp;
 use craft\helpers\Html;
 
-use Exception;
-
 class User extends ZenElement
 {
     // Properties
@@ -278,21 +276,6 @@ class User extends ZenElement
                 ],
             ]),
         ];
-    }
-
-    public static function checkExistingImportedElement(ElementImportAction $importAction): void
-    {
-        parent::checkExistingImportedElement($importAction);
-
-        // Without admin rights, an import can't change or remove an admin account. This has to follow the
-        // lookup above, as that's what finds the existing account when the import didn't provide an ID.
-        if (!Zen::$plugin->getImport()->getAllowUserPrivileges() && $importAction->element->id) {
-            $isAdminUser = UserElement::find()->id($importAction->element->id)->admin(true)->status(null)->trashed(null)->exists();
-
-            if ($isAdminUser) {
-                throw new Exception(Craft::t('zen', 'Only admins can import changes to admin accounts.'));
-            }
-        }
     }
 
     public static function afterImport(ElementImportAction $importAction): void

@@ -229,7 +229,7 @@ abstract class Element implements ZenElementInterface
     {
         // Check if this element has already been serialized. Helpful for parent-resolution
         // which can happen multiple times for the same element.
-        $cacheKey = $element->uid . ':' . $element->getSite()->uid;
+        $cacheKey = static::class . ':' . $element->uid . ':' . $element->getSite()->uid;
 
         // Check for in-memory cache to prevent recursion - even as cached
         if (in_array($cacheKey, self::$processedElements)) {
@@ -341,8 +341,9 @@ abstract class Element implements ZenElementInterface
     public static function getNormalizedElement(array $data, bool $includeFields = false): ElementInterface
     {
         // Check if this element has already been normalized. Helpful for parent-resolution
-        // which can happen multiple times for the same element.
-        $cacheKey = ($data['uid'] ?? '') . ':' . ($data['siteUid'] ?? '');
+        // which can happen multiple times for the same element. The UID comes from the import, so on its own it could
+        // match an element of another type.
+        $cacheKey = static::class . ':' . ($data['uid'] ?? '') . ':' . ($data['siteUid'] ?? '');
 
         if ($cachedNormalizedElement = Zen::$plugin->getElements()->getCachedNormalizedElement($cacheKey)) {
             return $cachedNormalizedElement;
