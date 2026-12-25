@@ -120,12 +120,7 @@ abstract class Element implements ZenElementInterface
 
     public static function getExportData(ElementQueryInterface $query, array $params): array
     {
-        // Criteria only ever narrow down elements by their own params, never set behaviors, events or raw query parts
-        $params = array_filter($params, function($key) {
-            return !str_starts_with($key, 'on ') && !str_starts_with($key, 'as ') && !property_exists(Query::class, $key);
-        }, ARRAY_FILTER_USE_KEY);
-
-        Craft::configure($query, $params);
+        Craft::configure($query, self::_cleanseCriteria($params));
 
         return $query->all();
     }
@@ -840,6 +835,26 @@ abstract class Element implements ZenElementInterface
 
     // Private Methods
     // =========================================================================
+
+    private static function _cleanseCriteria(array $criteria): array
+    {
+        // Criteria only ever narrow down elements by their own params, never set behaviors, events or raw query parts.
+        // Some params take criteria for another element query, such as a product's variants, so check every level.
+        foreach ($criteria as $key => $value) {
+            $key = (string)$key;
+
+            // Eager-loading takes criteria too, and Zen sets up what each element type needs itself
+            $isQueryPart = $key === 'with' || property_exists(Query::class, $key) || str_starts_with($key, 'on ') || str_starts_with($key, 'as ');
+
+            if ($isQueryPart || ($key === 'search' && !is_string($value))) {
+                unset($criteria[$key]);
+            } elseif (is_array($value)) {
+                $criteria[$key] = self::_cleanseCriteria($value);
+            }
+        }
+
+        return $criteria;
+    }
 
     private static function _normalizeFieldHandles($array): array
     {
