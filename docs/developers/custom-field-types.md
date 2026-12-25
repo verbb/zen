@@ -1,6 +1,6 @@
 # Custom Field Types
 
-A field type class tells Zen how to export and import the value of one kind of custom field. Zen includes classes for Matrix, and for Super Table, Neo, SEOmatic, Image Optimize, Preparse and Hyper fields when those plugins are installed, and handles relation fields and other fields that store simple values on its own. A custom field type is for a field whose value holds IDs, such as a field that links to entries, because IDs differ between installs.
+A field type class tells Zen how to export and import the value of one kind of custom field. Zen includes classes for Matrix, and for Super Table, Neo, Preparse and Hyper fields when those plugins are installed, and handles relation fields and other fields that store simple values on its own. SEOmatic and Image Optimize fields are left out of exports. A custom field type is for a field whose value holds IDs, such as a field that links to entries, because IDs differ between installs.
 
 ## Create the Field Type Class
 

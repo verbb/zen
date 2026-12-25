@@ -23,3 +23,11 @@ All other settings keep their defaults. Add any further settings you want to cha
 
 The name displayed for the plugin in the control panel.
 :::
+
+::: reference
+### `stopOnError`
+
+**Type:** `bool` · **Default:** `true`
+
+Whether an import stops at the first element that can't be imported. When this is `false`, that element is skipped and the import continues with the rest.
+:::

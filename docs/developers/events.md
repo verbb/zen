@@ -90,7 +90,7 @@ Event::on(Entry::class, Entry::EVENT_MODIFY_SERIALIZED_DATA, function(ModifyElem
 
 ### The `beforeImport` Event
 
-The event that is triggered before an element is imported. Set `$event->isValid` to `false` to stop the element being imported. The import then fails with an error at that element, and the elements after it aren't imported.
+The event that is triggered before an element is imported. Set `$event->isValid` to `false` to stop the element being imported. With **Stop on Error** turned on in Zen's settings, which is the default, the import then fails with an error at that element, and the elements after it aren't imported. With it turned off, only that element is skipped.
 
 ```php
 use verbb\zen\elements\Entry;
@@ -124,7 +124,7 @@ These examples use Zen's `Matrix` class, so they only run for Matrix fields. Lis
 
 ### The `beforeElementImport` Event
 
-The event that is triggered for each field in an element's field layout, before the element is imported. Set `$event->isValid` to `false` to stop the element being imported. The import then fails with an error at that element, and the elements after it aren't imported.
+The event that is triggered for each field in an element's field layout, before the element is imported. Set `$event->isValid` to `false` to stop the element being imported. With **Stop on Error** turned on in Zen's settings, which is the default, the import then fails with an error at that element, and the elements after it aren't imported. With it turned off, only that element is skipped.
 
 ```php
 use verbb\zen\events\ElementFieldImportEvent;
