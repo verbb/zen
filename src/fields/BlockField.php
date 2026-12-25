@@ -39,9 +39,11 @@ class BlockField extends ZenField
 
         $value = $element->getFieldValue($field->handle);
 
-        foreach ($value->all() as $block) {
-            // Ensure we trigger inner fields' `beforeElementImport()`
-            $fieldsService->beforeElementImport($block);
+        foreach (static::getValueElements($value) as $block) {
+            // Ensure we trigger inner fields' `beforeElementImport()`, which can stop the import
+            if (!$fieldsService->beforeElementImport($block)) {
+                return false;
+            }
         }
 
         return parent::beforeElementImport($field, $element);
@@ -53,9 +55,9 @@ class BlockField extends ZenField
 
         $value = $element->getFieldValue($field->handle);
 
-        foreach ($value->all() as $block) {
-            // Ensure we trigger inner fields' `beforeElementImport()`
-            $fieldsService->beforeElementImport($block);
+        foreach (static::getValueElements($value) as $block) {
+            // Ensure we trigger inner fields' `afterElementImport()`
+            $fieldsService->afterElementImport($block);
         }
 
         parent::afterElementImport($field, $element);

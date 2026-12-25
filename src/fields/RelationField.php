@@ -181,7 +181,7 @@ class RelationField extends ZenField
             $element->setFieldValue($field->handle, $elements);
         }
 
-        return true;
+        return parent::beforeElementImport($field, $element);
     }
 
 }

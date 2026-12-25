@@ -8,6 +8,9 @@
 ### Fixed
 - Fixed deleted and restored users not being included in exports, for users in one group, several groups or none. Users deleted before updating weren’t recorded, so they aren’t included.
 - Fixed deleted and restored Navigation nodes not being included in exports.
+- Fixed the `beforeElementImport` event not being triggered for relation fields.
+- Fixed the `afterElementImport` event not being triggered for fields inside Matrix, Neo and Super Table blocks, which triggered `beforeElementImport` a second time instead.
+- Fixed the `beforeElementImport` event not being able to stop an import for fields inside Matrix, Neo and Super Table blocks.
 
 ## 2.1.0 - 2026-12-19
 
