@@ -6,6 +6,7 @@
 - The JavaScript stack trace for a failed request when importing or exporting is now only shown in Dev Mode.
 
 ### Fixed
+- Fixed an error when exporting Navigation nodes with Navigation 4, which stopped the whole export. Both installs need this version to import them.
 - Fixed deleted and restored users not being included in exports, for users in one group, several groups or none. Users deleted before updating weren’t recorded, so they aren’t included.
 - Fixed deleted and restored Navigation nodes not being included in exports.
 - Fixed the `beforeElementImport` event not being triggered for relation fields.

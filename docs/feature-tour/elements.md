@@ -23,7 +23,7 @@ Zen supports the following Craft elements, along with a few other common ones. A
 - Users
 - Commerce Product
 - Commerce Variant
-- Navigation Node (Navigation 3)
+- Navigation Node (Navigation 3 and 4)
 
 :::tip
 Looking to add support for other elements? See [Custom Element Types](docs:developers/custom-element-types).

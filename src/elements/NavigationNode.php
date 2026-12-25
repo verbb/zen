@@ -19,6 +19,8 @@ use craft\helpers\Cp;
 
 use verbb\navigation\Navigation;
 use verbb\navigation\elements\Node;
+use verbb\navigation\nodetypes\Dynamic as DynamicNodeType;
+use verbb\navigation\nodetypes\Site as SiteNodeType;
 
 class NavigationNode extends ZenElement
 {
@@ -58,12 +60,13 @@ class NavigationNode extends ZenElement
 
     public static function exportKeyForElement(ElementInterface $element): array
     {
-        return ['nav' => $element->nav->handle];
+        return ['nav' => self::isNavigation3() ? $element->nav->handle : self::getNavById((int)$element->menuId)?->handle];
     }
 
     public static function exportKeyForCriteria(array $criteria): array
     {
-        $nav = isset($criteria['navId']) ? Navigation::$plugin->getNavs()->getNavById($criteria['navId']) : null;
+        $navId = $criteria[self::navIdAttribute()] ?? null;
+        $nav = $navId ? self::getNavById((int)$navId) : null;
 
         return $nav ? ['nav' => $nav->handle] : $criteria;
     }
@@ -71,22 +74,36 @@ class NavigationNode extends ZenElement
     public static function getExportOptions(ElementQueryInterface $query): array|bool
     {
         $options = [];
+        $navIdAttribute = self::navIdAttribute();
+        $navs = self::isNavigation3() ? Navigation::$plugin->getNavs()->getAllNavs() : Navigation::$plugin->getMenus()->getAllMenus();
 
-        foreach (Navigation::$plugin->getNavs()->getAllNavs() as $nav) {
+        foreach ($navs as $nav) {
             $options[] = [
                 'label' => $nav->name,
-                'criteria' => ['navId' => $nav->id],
-                'count' => $query->navId($nav->id)->count(),
+                'criteria' => [$navIdAttribute => $nav->id],
+                'count' => $query->$navIdAttribute($nav->id)->count(),
             ];
         }
 
         return $options;
     }
 
+    public static function getExportData(ElementQueryInterface $query, array $params): array
+    {
+        $nodes = parent::getExportData($query, $params);
+
+        if (self::isNavigation3()) {
+            return $nodes;
+        }
+
+        // Nodes added in the menu builder aren't part of the menu until it's saved
+        return array_values(array_filter($nodes, fn(Node $node) => !$node->getIsPendingPublish()));
+    }
+
     public static function defineSerializedElement(ElementInterface $element, array $data): array
     {
         // Serialize any additional attributes. Be sure to switch out IDs for UIDs.
-        $data['navUid'] = Db::uidById('{{%navigation_navs}}', $element->navId);
+        $data['navUid'] = Db::uidById(self::navTable(), $element->{self::navIdAttribute()});
         $data['url'] = $element->getRawUrl();
         $data['nodeType'] = $element->type;
         $data['classes'] = $element->classes;
@@ -94,6 +111,26 @@ class NavigationNode extends ZenElement
         $data['customAttributes'] = $element->customAttributes;
         $data['data'] = $element->data;
         $data['newWindow'] = $element->newWindow;
+
+        if (!self::isNavigation3()) {
+            // Leave out what the menu builder keeps about unsaved changes, as it only makes sense on this install
+            $data['data'] = array_diff_key($data['data'], array_flip([
+                Node::PENDING_DELETE_DATA_KEY,
+                Node::PENDING_DELETE_STATE_DATA_KEY,
+                Node::PENDING_EDIT_DATA_KEY,
+            ]));
+
+            foreach (self::sourceTables($element->type, $data['data']) as $key => $table) {
+                if ($sourceId = ArrayHelper::remove($data['data'], "{$key}Id")) {
+                    $data['data']["{$key}Uid"] = Db::uidById($table, (int)$sourceId);
+                }
+            }
+
+            // Only needed when a node links to an element in another site
+            if ($element->elementId && $element->getElementSiteId() !== $element->siteId) {
+                $data['linkedElementSiteUid'] = Db::uidById(Table::SITES, $element->getElementSiteId());
+            }
+        }
 
         // Check for the linked element for element nodes
         if ($linkedElement = $element->getElement()) {
@@ -107,8 +144,20 @@ class NavigationNode extends ZenElement
 
     public static function defineNormalizedElement(array $data): array
     {
-        $data['navId'] = Db::idByUid('{{%navigation_navs}}', ArrayHelper::remove($data, 'navUid'));
+        $data[self::navIdAttribute()] = Db::idByUid(self::navTable(), ArrayHelper::remove($data, 'navUid'));
         $data['type'] = ArrayHelper::remove($data, 'nodeType');
+
+        if (!empty($data['data']) && !self::isNavigation3()) {
+            foreach (self::sourceTables($data['type'], $data['data']) as $key => $table) {
+                if ($sourceUid = ArrayHelper::remove($data['data'], "{$key}Uid")) {
+                    $data['data']["{$key}Id"] = Db::idByUid($table, $sourceUid);
+                }
+            }
+        }
+
+        if ($linkedElementSiteUid = ArrayHelper::remove($data, 'linkedElementSiteUid')) {
+            $data['elementSiteId'] = Db::idByUid(Table::SITES, $linkedElementSiteUid);
+        }
 
         // Create the linked-to element, if an element node
         if ($linkedElement = ArrayHelper::remove($data, 'linkedElement')) {
@@ -159,7 +208,7 @@ class NavigationNode extends ZenElement
 
         return [
             'type' => $element->getTypeLabel(),
-            'nav' => $element->nav->name,
+            'nav' => self::isNavigation3() ? $element->nav->name : self::getNavById((int)$element->menuId)?->name,
         ];
     }
 
@@ -193,5 +242,50 @@ class NavigationNode extends ZenElement
                 ),
             ]),
         ];
+    }
+
+
+    // Private Methods
+    // =========================================================================
+
+    private static function isNavigation3(): bool
+    {
+        // Navigation 4 renamed navigations to menus
+        return version_compare(Navigation::$plugin->getVersion(), '4.0.0-alpha', '<');
+    }
+
+    private static function navIdAttribute(): string
+    {
+        return self::isNavigation3() ? 'navId' : 'menuId';
+    }
+
+    private static function navTable(): string
+    {
+        return self::isNavigation3() ? '{{%navigation_navs}}' : '{{%navigation_menus}}';
+    }
+
+    private static function sourceTables(?string $nodeType, array $nodeData): array
+    {
+        // What a node's settings refer to by ID, which can be different on each install. Custom sources are left as they are.
+        if ($nodeType === SiteNodeType::class) {
+            return ['site' => Table::SITES];
+        }
+
+        if ($nodeType !== DynamicNodeType::class) {
+            return [];
+        }
+
+        return match ($nodeData['dynamicSource'] ?? null) {
+            'entrySection' => ['section' => Table::SECTIONS],
+            'categoryGroup' => ['group' => Table::CATEGORYGROUPS],
+            'assetVolume' => ['volume' => Table::VOLUMES],
+            'productType' => ['productType' => '{{%commerce_producttypes}}'],
+            default => [],
+        };
+    }
+
+    private static function getNavById(int $id): mixed
+    {
+        return self::isNavigation3() ? Navigation::$plugin->getNavs()->getNavById($id) : Navigation::$plugin->getMenus()->getMenuById($id);
     }
 }
