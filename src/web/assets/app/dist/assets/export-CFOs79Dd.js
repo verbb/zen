@@ -1,4 +1,4 @@
-const t=`<svg version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px"
+var e=`<svg version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px"
 	 y="0px"
 	 viewBox="0 0 702.9 480.9" style="enable-background:new 0 0 702.9 480.9;" xml:space="preserve">
 <g>
@@ -48,5 +48,5 @@ const t=`<svg version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmln
 	<rect x="87" y="275.3" width="254.5" height="29"/>
 	<rect x="87" y="350.6" width="284.5" height="29"/>
 </svg>
-`;export{t as default};
-//# sourceMappingURL=export-C4Nq17oe.js.map
+`;export{e as default};
+//# sourceMappingURL=export-CFOs79Dd.js.map

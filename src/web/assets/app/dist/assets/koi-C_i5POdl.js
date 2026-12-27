@@ -1,4 +1,4 @@
-const t=`<svg viewBox="0 0 880 610">
+var e=`<svg viewBox="0 0 880 610">
   <defs>
     <linearGradient x1="100%" y1="100%" x2="0%" y2="0%" id="water-color">
       <stop stop-color="#3D41DA" offset="0%"></stop>
@@ -116,5 +116,5 @@ const t=`<svg viewBox="0 0 880 610">
     <use fill="url(#inset-shadow)" xlink:href="#pond-boundary" pointer-events="none"/>
     
   </g>
-</svg>`;export{t as default};
-//# sourceMappingURL=koi-BPdHnlNI.js.map
+</svg>`;export{e as default};
+//# sourceMappingURL=koi-C_i5POdl.js.map

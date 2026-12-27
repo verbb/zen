@@ -2,7 +2,6 @@ import path from 'path';
 
 // Vite Plugins
 import VuePlugin from '@vitejs/plugin-vue';
-import EslintPlugin from 'vite-plugin-eslint';
 import CompressionPlugin from 'vite-plugin-compression';
 
 // Rollup Plugins
@@ -38,15 +37,6 @@ export default ({ command }) => ({
     },
 
     plugins: [
-        // Keep JS looking good with eslint
-        // https://github.com/gxmari007/vite-plugin-eslint
-        EslintPlugin({
-            cache: false,
-            fix: true,
-            include: './src/web/assets/**/*.{js,vue}',
-            exclude: './src/web/assets/app/src/js/vendor/**/*.{js,vue}',
-        }),
-
         // Vue 3 support
         // https://github.com/vitejs/vite/tree/main/packages/plugin-vue
         VuePlugin(),

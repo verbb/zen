@@ -4,6 +4,7 @@
 
 ### Changed
 - The JavaScript stack trace for a failed request when importing or exporting is now only shown in Dev Mode.
+- Updated the frontend build toolchain to Vite 8.3.8.
 
 ### Fixed
 - Fixed two high-severity access control vulnerabilities.
