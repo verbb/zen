@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Fixed an error on control panel pages when Zen is disabled while an import is still in the queue. Imports queued before updating still cause the error, so let them finish or remove them from the queue before disabling Zen.
+
 ## 2.1.1 - 2026-12-28
 
 ### Changed

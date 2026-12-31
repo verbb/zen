@@ -9,7 +9,6 @@ use craft\db\Table;
 use craft\helpers\Db;
 use craft\helpers\Html;
 use craft\helpers\Json;
-use craft\i18n\Translation;
 use craft\queue\BaseJob;
 
 use Exception;
@@ -52,7 +51,9 @@ class RunImport extends BaseJob
             try {
                 $step = ($i + 1);
 
-                $this->setProgress($queue, $step / $total, Translation::prep('zen', 'Importing element {step, number} of {total, number}', [
+                // Store finished text rather than using `Translation::prep()`. Craft would translate that each time it lists the
+                // queue, which throws an error on every control panel page while Zen is disabled.
+                $this->setProgress($queue, $step / $total, Craft::t('zen', 'Importing element {step, number} of {total, number}', [
                     'step' => $step,
                     'total' => $total,
                 ]));
@@ -100,11 +101,11 @@ class RunImport extends BaseJob
             }
         }
 
-        $this->setProgress($queue, 0.99, Translation::prep('zen', 'Running post-import tasks.'));
+        $this->setProgress($queue, 0.99, Craft::t('zen', 'Running post-import tasks.'));
 
         $importService->runPostImport();
 
-        $this->setProgress($queue, 1, Translation::prep('zen', 'Successfully imported.'));
+        $this->setProgress($queue, 1, Craft::t('zen', 'Successfully imported.'));
     }
 
     // Protected Methods
@@ -112,6 +113,12 @@ class RunImport extends BaseJob
 
     protected function defaultDescription(): ?string
     {
-        return Translation::prep('zen', 'Importing content via Zen.');
+        // Craft also asks for this just before running the job, where an error would stop the rest of the queue. Zen’s
+        // translations aren’t available while it’s disabled.
+        if (!Zen::$plugin) {
+            return 'Importing content via Zen.';
+        }
+
+        return Craft::t('zen', 'Importing content via Zen.');
     }
 }
